@@ -74,11 +74,16 @@ export const IslandNav: React.FC = () => {
         <>
           <button
             type="button"
-            onClick={() => setFavoritesOpen(true)}
+            onClick={() => {
+              if (route !== '/saved') setFavoritesOpen(true);
+            }}
             aria-label={isDe ? 'Gespeicherte Karten' : 'Saved cards'}
             title={isDe ? 'Gespeicherte Karten' : 'Saved cards'}
             className="relative w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--elevated)] cursor-pointer"
-            style={{ color: favorites.length > 0 ? 'var(--gold)' : 'var(--ink-muted)' }}
+            style={{
+              backgroundColor: route === '/saved' ? 'var(--gold-soft)' : undefined,
+              color: favorites.length > 0 || route === '/saved' ? 'var(--gold)' : 'var(--ink-muted)',
+            }}
           >
             <BookmarkIcon size={15} filled={favorites.length > 0} />
             {favorites.length > 0 && (

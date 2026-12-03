@@ -9,6 +9,7 @@ import { ResonanceProvider, useResonance } from './context/ResonanceContext';
 import { HomePage } from './pages/HomePage';
 import { JoinRoomPage } from './pages/JoinRoomPage';
 import { PlayPage } from './pages/PlayPage';
+import { SavedPage } from './pages/SavedPage';
 
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
@@ -23,6 +24,8 @@ const AppRouter: React.FC = () => {
   let page: React.ReactNode = <HomePage />;
   if (route === '/play') {
     page = <PlayPage />;
+  } else if (route === '/saved') {
+    page = <SavedPage />;
   } else if (route.startsWith('/join/')) {
     const code = route.replace('/join/', '').split('/')[0] || '';
     page = <JoinRoomPage roomCode={code} />;

@@ -193,6 +193,7 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [activeRoom]);
 
   const navigate = useCallback((path: string) => {
+    setFavoritesOpen(false);
     const publicPath = toPublicPath(path);
     if (window.location.pathname !== publicPath) {
       window.history.pushState({}, '', publicPath);

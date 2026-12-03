@@ -17,7 +17,6 @@ export const MobileGlassBar: React.FC = () => {
     route,
     navigate,
     favorites,
-    favoritesOpen,
     setFavoritesOpen,
     qrModalOpen,
     setQrModalOpen,
@@ -32,10 +31,10 @@ export const MobileGlassBar: React.FC = () => {
 
   const isDe = lang === 'de';
 
-  const activeTab: MobileTabId = favoritesOpen
-    ? 'saved'
-    : qrModalOpen
-      ? 'group'
+  const activeTab: MobileTabId = qrModalOpen
+    ? 'group'
+    : route === '/saved'
+      ? 'saved'
       : route === '/play'
         ? 'play'
         : 'stacks';
@@ -84,8 +83,9 @@ export const MobileGlassBar: React.FC = () => {
           />
         ) : null,
       onPress: () => {
+        setFavoritesOpen(false);
         setQrModalOpen(false);
-        setFavoritesOpen(!favoritesOpen);
+        navigate('/saved');
       },
     },
     {
