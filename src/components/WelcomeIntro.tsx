@@ -6,8 +6,8 @@ import {
   ConcentricLogo,
   NonagonFiligree,
   QrIcon,
+  ResonateIcon,
   StacksIcon,
-  ThumbUpIcon,
 } from './Icons';
 
 const INTRO_SPRING = {
@@ -16,49 +16,57 @@ const INTRO_SPRING = {
   damping: 30,
 };
 
-export const WelcomeIntro: React.FC = () => {
-  const { lang, toggleLang, dismissIntro, startPlay } = useResonance();
+export const WelcomeIntro: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
+  const { lang, toggleLang, startPlay } = useResonance();
+  const dismissIntro = onClose ?? (() => {});
   const isDe = lang === 'de';
 
   const steps = isDe
     ? [
         {
           icon: <StacksIcon size={17} />,
-          title: 'Stapel wählen oder mischen',
-          body: 'Wähle „Schrittweise tiefer“ für eine ausgewogene Frage-Kurve oder stelle mit „Mix & Match“ eigene Stapel zusammen.',
+          title: 'Themen & Zeit wählen',
+          body: 'Wählt Themen und Dauer — die Runde baut automatisch einen 4-Phasen-Bogen vom warmen Einstieg bis zum guten Abschluss.',
         },
         {
-          icon: <ThumbUpIcon size={17} />,
-          title: 'Wischen, weitergehen, vertiefen',
-          body: 'Daumen hoch oder runter stimmt ab und zieht direkt die nächste Karte. „Tiefer gehen“ öffnet einen Anschlussimpuls.',
+          icon: <ResonateIcon size={17} />,
+          title: 'Haltung im Raum',
+          body: 'Zuhören, um zu verstehen · das Gute im anderen entdecken · niemand muss jede Frage beantworten.',
         },
         {
           icon: <QrIcon size={17} />,
-          title: 'Fragen aus der Runde sammeln',
-          body: 'Über den QR-Code können Freundinnen und Freunde anonym eigene Fragen direkt in euren Stapel werfen.',
+          title: 'Ruhig weiterblättern & einladen',
+          body: 'Links überspringt, Rechts merkt als bewegend. „Tiefer gehen“ öffnet Folgefragen und der QR-Code sammelt Fragen aus der Runde.',
         },
       ]
     : [
         {
           icon: <StacksIcon size={17} />,
-          title: 'Pick or mix stacks',
-          body: 'Try Progressively Deeper for a balanced arc from warm-up to depth, or use Mix & Match to combine your own stacks.',
+          title: 'Pick topics & time',
+          body: 'Choose what you feel like talking about and how long you have — the deck builds a 4-phase arc from warm arrival to an uplifting close.',
         },
         {
-          icon: <ThumbUpIcon size={17} />,
-          title: 'Swipe or tap to flow',
-          body: 'Vote thumbs up or down to draw the next card right away, or tap Dig deeper when a topic opens up.',
+          icon: <ResonateIcon size={17} />,
+          title: 'Spirit of the space',
+          body: 'Listen to understand · look for the good in one another · zero pressure to answer every card.',
         },
         {
           icon: <QrIcon size={17} />,
-          title: 'Invite the room',
-          body: 'Share a Group QR code so friends can quietly drop anonymous questions straight into tonight’s pile.',
+          title: 'Gentle flow & shared room',
+          body: 'Swipe left to pass, right if it resonated. Tap Dig deeper for follow-ups, or share the QR code so friends can add questions.',
         },
       ];
 
   const handleStartJourney = () => {
     dismissIntro();
-    startPlay({ type: 'journey', length: 25 });
+    startPlay({
+      type: 'guided',
+      stackIds: ['warmup', 'reflection', 'friendship', 'spirituality', 'community'],
+      length: 16,
+      includeQuotes: false,
+      quoteSubdeck: 'all',
+      ruhiChapter: 'all',
+    });
   };
 
   return (
@@ -200,7 +208,7 @@ export const WelcomeIntro: React.FC = () => {
                 color: 'var(--ink)',
               }}
             >
-              {isDe ? 'Stapel ansehen' : 'Browse stacks'}
+              {isDe ? 'Runde einrichten' : 'Choose topics'}
             </button>
             <button
               type="button"
@@ -211,7 +219,7 @@ export const WelcomeIntro: React.FC = () => {
                 color: 'var(--accent-ink)',
               }}
             >
-              <span>{isDe ? 'Schrittweise tiefer starten' : 'Progressively Deeper'}</span>
+              <span>{isDe ? 'Direkt starten' : 'Start right away'}</span>
               <ChevronRightIcon size={14} />
             </button>
           </div>

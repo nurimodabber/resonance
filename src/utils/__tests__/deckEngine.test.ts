@@ -25,10 +25,14 @@ describe('deckEngine with dynamic stacks', () => {
     en: 'What were you quietly grateful for today?',
   };
 
-  it('includes active custom stacks even in default (~25) Progressively Deeper sampling', () => {
+  it('includes active custom stacks even in default guided sampling', () => {
     const deck = buildSessionDeck(
       [...CURATED_QUESTIONS, customCard],
-      { type: 'journey', length: 25 },
+      {
+        type: 'guided',
+        stackIds: ['warmup', 'reflection', 'friendship', 'spirituality', 'community', 'evening-rituals'],
+        length: 24,
+      },
       () => 0.42,
       [...STACKS, customStack],
     );

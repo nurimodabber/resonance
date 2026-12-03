@@ -12,12 +12,14 @@ import {
   createGroupRoom,
   fetchCatalog,
   fetchSubmissions,
+  recordCardRating,
   SEED_CARDS,
   SEED_STACKS,
   subscribeToRoomSubmissions,
 } from '../services/repository';
 import type {
   CardItem,
+  CardTransitionMeta,
   GroupRoom,
   GroupSubmission,
   Language,
@@ -26,11 +28,11 @@ import type {
   StackMeta,
   ThemeMode,
 } from '../types/deck';
+import { buildSessionDeck, mixSubmissionsIntoQueue } from '../utils/deckEngine';
 
 const LS_LANG = 'resonance.lang.v1';
 const LS_THEME = 'resonance.theme';
 const LS_FAVORITES = 'resonance.favorites.v1';
-const LS_INTRO = 'resonance.introSeen.v1';
 
 const BASE_PREFIX = import.meta.env.BASE_URL.replace(/\/$/, '');
 
@@ -65,11 +67,19 @@ interface ResonanceContextValue {
   toggleFavorite: (cardId: string) => void;
   isFavorite: (cardId: string) => boolean;
   playMode: PlayMode;
+  hasActiveSession: boolean;
+  sessionQueue: CardItem[];
+  sessionIndex: number;
+  sessionResonatedCount: number;
+  transitionMeta: CardTransitionMeta;
   startPlay: (mode: PlayMode) => void;
   updatePlayMode: (mode: PlayMode) => void;
-  focusCardId: string | null;
   openCardDirectly: (cardId: string) => void;
-  clearFocusCard: () => void;
+  advanceCard: (vote: -1 | 0 | 1) => void;
+  undoCard: () => void;
+  reshuffleSession: () => void;
+  resetToSetup: () => void;
+  recordImplicitResonance: (cardId: string) => void;
   route: string;
   navigate: (path: string) => void;
   activeRoom: GroupRoom | null;
@@ -80,9 +90,6 @@ interface ResonanceContextValue {
   setQrModalOpen: (open: boolean) => void;
   favoritesOpen: boolean;
   setFavoritesOpen: (open: boolean) => void;
-  introOpen: boolean;
-  openIntro: () => void;
-  dismissIntro: () => void;
 }
 
 const ResonanceContext = createContext<ResonanceContextValue | null>(null);
@@ -115,24 +122,30 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   });
 
   const [route, setRoute] = useState<string>(getRelativeRoute);
-  const [playMode, setPlayMode] = useState<PlayMode>({ type: 'journey', length: 25 });
-  const [focusCardId, setFocusCardId] = useState<string | null>(null);
+  const [playMode, setPlayMode] = useState<PlayMode>({
+    type: 'guided',
+    stackIds: ['warmup', 'reflection', 'friendship', 'spirituality', 'community', 'quotes'],
+    length: 15,
+    includeQuotes: true,
+    quoteSubdeck: 'all',
+    ruhiChapter: 'all',
+  });
+
+  // Lifted active session state so switching tabs never loses conversation progress
+  const [hasActiveSession, setHasActiveSession] = useState(false);
+  const [sessionQueue, setSessionQueue] = useState<CardItem[]>([]);
+  const [sessionIndex, setSessionIndex] = useState(0);
+  const [sessionResonatedCount, setSessionResonatedCount] = useState(0);
+  const [transitionMeta, setTransitionMeta] = useState<CardTransitionMeta>({
+    vote: 0,
+    dir: 'advance',
+  });
+  const ratedCardIdsRef = useRef<Set<string>>(new Set());
 
   const [activeRoom, setActiveRoom] = useState<GroupRoom | null>(null);
   const [incomingSubmissions, setIncomingSubmissions] = useState<GroupSubmission[]>([]);
   const [qrModalOpen, setQrModalOpen] = useState(false);
   const [favoritesOpen, setFavoritesOpen] = useState(false);
-  const [introOpen, setIntroOpen] = useState<boolean>(() => {
-    try {
-      const path = getRelativeRoute();
-      if (path.startsWith('/join/') || path.startsWith('/admin') || path.startsWith('/review')) {
-        return false;
-      }
-      return localStorage.getItem(LS_INTRO) !== '1';
-    } catch {
-      return false;
-    }
-  });
 
   const catalogLoadedRef = useRef(false);
 
@@ -156,6 +169,12 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [route, refreshCatalog]);
 
   useEffect(() => {
+    document.documentElement.lang = lang;
+    document.title =
+      lang === 'de' ? 'Resonance — Echte Gespräche' : 'Resonance — Meaningful Conversation';
+  }, [lang]);
+
+  useEffect(() => {
     document.documentElement.dataset.theme = theme;
     localStorage.setItem(LS_THEME, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
@@ -169,6 +188,14 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // Ensure an active session always has cards if catalog loads later
+  useEffect(() => {
+    if (hasActiveSession && sessionQueue.length === 0 && cards.length > 0) {
+      setSessionQueue(buildSessionDeck(cards, playMode, Math.random, stacks));
+      setSessionIndex(0);
+    }
+  }, [hasActiveSession, sessionQueue.length, cards, stacks, playMode]);
 
   // Subscribe to live QR room submissions whenever host opens a room
   useEffect(() => {
@@ -191,6 +218,14 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       unsub();
     };
   }, [activeRoom]);
+
+  // Mix incoming QR group questions seamlessly ahead of the current card
+  useEffect(() => {
+    if (!hasActiveSession || incomingSubmissions.length === 0) return;
+    setSessionQueue((prev) =>
+      mixSubmissionsIntoQueue(prev, sessionIndex, incomingSubmissions, cards),
+    );
+  }, [hasActiveSession, incomingSubmissions, cards, sessionIndex]);
 
   const navigate = useCallback((path: string) => {
     setFavoritesOpen(false);
@@ -226,38 +261,102 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
   const isFavorite = useCallback((cardId: string) => favorites.includes(cardId), [favorites]);
 
-  const startPlay = useCallback(
-    (mode: PlayMode) => {
-      setFocusCardId(null);
+  const launchMode = useCallback(
+    (mode: PlayMode, shouldNavigate: boolean) => {
+      const built = buildSessionDeck(cards, mode, Math.random, stacks);
+      ratedCardIdsRef.current.clear();
       setPlayMode(mode);
-      navigate('/play');
+      setSessionQueue(built);
+      setSessionIndex(0);
+      setSessionResonatedCount(0);
+      setTransitionMeta({ vote: 0, dir: 'advance' });
+      setHasActiveSession(true);
+      if (shouldNavigate) {
+        navigate('/');
+      }
     },
-    [navigate],
+    [cards, stacks, navigate],
   );
 
-  const updatePlayMode = useCallback((mode: PlayMode) => {
-    setFocusCardId(null);
-    setPlayMode(mode);
-  }, []);
+  const startPlay = useCallback(
+    (mode: PlayMode) => {
+      launchMode(mode, true);
+    },
+    [launchMode],
+  );
+
+  const updatePlayMode = useCallback(
+    (mode: PlayMode) => {
+      launchMode(mode, false);
+    },
+    [launchMode],
+  );
 
   const openCardDirectly = useCallback(
     (cardId: string) => {
       const target = cards.find((c) => c.id === cardId);
       if (target) {
-        setPlayMode({
+        const mode: PlayMode = {
           type: 'stacks',
           stackIds: [target.stackId],
           quoteSubdeck: target.quoteSubdeck || 'all',
-        });
+          ruhiChapter: 'all',
+        };
+        const built = buildSessionDeck(cards, mode, Math.random, stacks).filter(
+          (c) => c.id !== target.id,
+        );
+        ratedCardIdsRef.current.clear();
+        setPlayMode(mode);
+        setSessionQueue([target, ...built]);
+        setSessionIndex(0);
+        setSessionResonatedCount(0);
+        setTransitionMeta({ vote: 0, dir: 'advance' });
+        setHasActiveSession(true);
       }
-      setFocusCardId(cardId);
       setFavoritesOpen(false);
-      navigate('/play');
+      navigate('/');
     },
-    [cards, navigate],
+    [cards, stacks, navigate],
   );
 
-  const clearFocusCard = useCallback(() => setFocusCardId(null), []);
+  const advanceCard = useCallback(
+    (vote: -1 | 0 | 1) => {
+      const activeCard = sessionQueue[sessionIndex];
+      if (!activeCard) return;
+      if (vote !== 0) {
+        if (vote === 1 && !ratedCardIdsRef.current.has(activeCard.id)) {
+          setSessionResonatedCount((c) => c + 1);
+        }
+        ratedCardIdsRef.current.add(activeCard.id);
+        recordCardRating(activeCard.id, vote).catch(() => {});
+      }
+      setTransitionMeta({ vote, dir: 'advance' });
+      setSessionIndex((prev) => prev + 1);
+    },
+    [sessionQueue, sessionIndex],
+  );
+
+  const undoCard = useCallback(() => {
+    if (sessionIndex <= 0) return;
+    setTransitionMeta({ vote: 0, dir: 'undo' });
+    setSessionIndex((prev) => Math.max(0, prev - 1));
+  }, [sessionIndex]);
+
+  const reshuffleSession = useCallback(() => {
+    launchMode(playMode, false);
+  }, [launchMode, playMode]);
+
+  const resetToSetup = useCallback(() => {
+    setHasActiveSession(false);
+    navigate('/');
+  }, [navigate]);
+
+  const recordImplicitResonance = useCallback((cardId: string) => {
+    if (ratedCardIdsRef.current.has(cardId)) return;
+    ratedCardIdsRef.current.add(cardId);
+    setSessionResonatedCount((c) => c + 1);
+    recordCardRating(cardId, 1).catch(() => {});
+  }, []);
 
   const startGroupRoom = useCallback(async (stackIds: StackId[], timerMinutes?: number) => {
     const room = await createGroupRoom(stackIds, timerMinutes);
@@ -269,17 +368,6 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const closeGroupRoom = useCallback(() => {
     setActiveRoom(null);
     setIncomingSubmissions([]);
-  }, []);
-
-  const openIntro = useCallback(() => setIntroOpen(true), []);
-
-  const dismissIntro = useCallback(() => {
-    setIntroOpen(false);
-    try {
-      localStorage.setItem(LS_INTRO, '1');
-    } catch {
-      // Ignore storage failure
-    }
   }, []);
 
   return (
@@ -299,11 +387,19 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         toggleFavorite,
         isFavorite,
         playMode,
+        hasActiveSession,
+        sessionQueue,
+        sessionIndex,
+        sessionResonatedCount,
+        transitionMeta,
         startPlay,
         updatePlayMode,
-        focusCardId,
         openCardDirectly,
-        clearFocusCard,
+        advanceCard,
+        undoCard,
+        reshuffleSession,
+        resetToSetup,
+        recordImplicitResonance,
         route,
         navigate,
         activeRoom,
@@ -314,9 +410,6 @@ export const ResonanceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
         setQrModalOpen,
         favoritesOpen,
         setFavoritesOpen,
-        introOpen,
-        openIntro,
-        dismissIntro,
       }}
     >
       {children}

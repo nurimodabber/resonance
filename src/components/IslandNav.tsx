@@ -44,15 +44,15 @@ export const IslandNav: React.FC = () => {
   const navRoutes = [
     {
       path: '/',
-      label: isDe ? 'Stapel' : 'Stacks',
-      icon: <StacksIcon size={14} />,
-      active: route === '/',
-    },
-    {
-      path: '/play',
       label: isDe ? 'Spielen' : 'Play',
       icon: <DeckPlayIcon size={14} />,
-      active: route === '/play',
+      active: route === '/' || route === '/play',
+    },
+    {
+      path: '/stacks',
+      label: isDe ? 'Stapel' : 'Stacks',
+      icon: <StacksIcon size={14} />,
+      active: route === '/stacks',
     },
   ];
 
@@ -77,8 +77,8 @@ export const IslandNav: React.FC = () => {
             onClick={() => {
               if (route !== '/saved') setFavoritesOpen(true);
             }}
-            aria-label={isDe ? 'Gespeicherte Karten' : 'Saved cards'}
-            title={isDe ? 'Gespeicherte Karten' : 'Saved cards'}
+            aria-label={isDe ? 'Gemerkte Karten' : 'Saved cards'}
+            title={isDe ? 'Gemerkte Karten' : 'Saved cards'}
             className="relative w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--elevated)] cursor-pointer"
             style={{
               backgroundColor: route === '/saved' ? 'var(--gold-soft)' : undefined,
@@ -97,8 +97,8 @@ export const IslandNav: React.FC = () => {
           <button
             type="button"
             onClick={() => setQrModalOpen(true)}
-            aria-label={isDe ? 'QR-Runde' : 'QR Group Pile'}
-            title={isDe ? 'QR-Runde öffnen' : 'Open QR group pile'}
+            aria-label={isDe ? 'Gruppenraum' : 'Group Room'}
+            title={isDe ? 'Gruppenraum öffnen' : 'Open group room'}
             className="relative w-8 h-8 rounded-full flex items-center justify-center transition-colors cursor-pointer"
             style={{
               backgroundColor: activeRoom ? 'var(--accent-soft)' : 'transparent',
@@ -121,8 +121,24 @@ export const IslandNav: React.FC = () => {
       <button
         type="button"
         onClick={toggleTheme}
-        aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-        title={theme === 'dark' ? 'Warm Cotton Light' : 'Evening Sanctuary Dark'}
+        aria-label={
+          isDe
+            ? theme === 'dark'
+              ? 'Zum hellen Design wechseln'
+              : 'Zum dunklen Design wechseln'
+            : theme === 'dark'
+              ? 'Switch to light theme'
+              : 'Switch to dark theme'
+        }
+        title={
+          isDe
+            ? theme === 'dark'
+              ? 'Helles Design'
+              : 'Dunkles Design'
+            : theme === 'dark'
+              ? 'Light mode'
+              : 'Dark mode'
+        }
         className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--elevated)] cursor-pointer"
         style={{ color: 'var(--ink-muted)' }}
       >
@@ -151,7 +167,7 @@ export const IslandNav: React.FC = () => {
     <header className="w-full pt-2.5 sm:pt-3 px-4 sm:px-6 lg:px-10">
       {/* Desktop: Quiet Frosted Navigation Bar */}
       <nav
-        aria-label="Primary"
+        aria-label={isDe ? 'Hauptnavigation' : 'Primary navigation'}
         className="hidden md:flex max-w-7xl mx-auto px-5 py-2 rounded-full items-center justify-between gap-4 liquid-glass transition-colors"
       >
         <div className="flex items-center gap-5">

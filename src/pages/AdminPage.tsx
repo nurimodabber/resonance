@@ -27,7 +27,7 @@ import {
   InboxSubmissionModal,
   SuggestionEditorModal,
 } from '../components/admin/AdminModals';
-import { ConcentricLogo, StackArtwork, ThumbDownIcon, ThumbUpIcon } from '../components/Icons';
+import { ConcentricLogo, PassCardIcon, ResonateIcon, StackArtwork } from '../components/Icons';
 import { useResonance } from '../context/ResonanceContext';
 import { buildStackMap, getStackMetaSafe, STACK_ICON_IDS } from '../data/stacks';
 import {
@@ -3373,8 +3373,8 @@ export const AdminPage: React.FC = () => {
                   className="relative py-2.5 inline-flex items-center gap-2 text-xs font-medium cursor-pointer"
                   style={{ color: insightsSubTab === 'best' ? 'var(--ink)' : 'var(--ink-muted)' }}
                 >
-                  <ThumbUpIcon size={13} />
-                  <span>{isDe ? 'Beliebteste Karten' : 'Top Resonating Cards'}</span>
+                  <ResonateIcon size={13} />
+                  <span>{isDe ? 'Meist bewegend' : 'Most Resonated'}</span>
                   {insightsSubTab === 'best' && (
                     <span
                       className="absolute inset-x-0 bottom-0 h-[2px] rounded-full"
@@ -3388,8 +3388,8 @@ export const AdminPage: React.FC = () => {
                   className="relative py-2.5 inline-flex items-center gap-2 text-xs font-medium cursor-pointer"
                   style={{ color: insightsSubTab === 'worst' ? 'var(--ink)' : 'var(--ink-muted)' }}
                 >
-                  <ThumbDownIcon size={13} />
-                  <span>{isDe ? 'Kandidaten zum Überarbeiten' : 'Lowest Rated'}</span>
+                  <PassCardIcon size={13} />
+                  <span>{isDe ? 'Häufig übersprungen' : 'Most Passed'}</span>
                   {insightsSubTab === 'worst' && (
                     <span
                       className="absolute inset-x-0 bottom-0 h-[2px] rounded-full"

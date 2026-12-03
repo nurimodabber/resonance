@@ -11,21 +11,27 @@ import {
 } from 'motion/react';
 import { pickDigDeeper } from '../data/digDeeper';
 import { getStackMetaSafe, STACK_MAP, WILDCARD_ACCENT } from '../data/stacks';
-import type { CardItem, Language, StackId, StackMeta } from '../types/deck';
+import type {
+  CardItem,
+  CardPhase,
+  CardTransitionMeta,
+  Language,
+  StackId,
+  StackMeta,
+} from '../types/deck';
+import { getCardPhase } from '../utils/deckEngine';
 import {
   BookmarkIcon,
-  ChevronRightIcon,
+  CloseIcon,
   EmbossedNonagonPaper,
   ExternalLinkIcon,
-  ThumbDownIcon,
-  ThumbUpIcon,
+  PassCardIcon,
+  QuestionMarkIcon,
+  ResonateIcon,
   UndoIcon,
 } from './Icons';
 
-export interface CardTransitionMeta {
-  vote: -1 | 0 | 1;
-  dir: 'advance' | 'undo';
-}
+export type { CardTransitionMeta };
 
 interface CardDeckProps {
   card: CardItem;
@@ -34,11 +40,13 @@ interface CardDeckProps {
   lang: Language;
   canUndo: boolean;
   isFavorite: boolean;
+  showPhaseIndicator?: boolean;
   transitionMeta: CardTransitionMeta;
   stackMap?: Record<StackId, StackMeta>;
   onAdvance: (vote: -1 | 0 | 1) => void;
   onUndo: () => void;
   onToggleFavorite: () => void;
+  onDigDeeper?: () => void;
 }
 
 const SWIPE_THRESHOLD = 75;
@@ -176,7 +184,8 @@ interface DraggableCardFaceProps {
   dragDist: MotionValue<number>;
   wheelCooldownUntilRef: React.MutableRefObject<number>;
   transitionMeta: CardTransitionMeta;
-  onSwipeAdvance: (vote: -1 | 1) => void;
+  onSwipeAdvance: (vote: -1 | 0 | 1) => void;
+  onDigDeeper?: () => void;
   ref?: React.Ref<HTMLDivElement>;
 }
 
@@ -188,6 +197,7 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
   wheelCooldownUntilRef,
   transitionMeta,
   onSwipeAdvance,
+  onDigDeeper,
   ref,
 }) => {
   const [digCount, setDigCount] = useState(0);
@@ -253,7 +263,7 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
         wheelCooldownUntilRef.current = Date.now() + 550;
         dragX.set(0);
         animate(dragDist, 0, { duration: 0.22, ease: SOFT_EASE });
-        onSwipeAdvanceRef.current(-1);
+        onSwipeAdvanceRef.current(card.kind === 'quote' ? 0 : -1);
         return;
       }
 
@@ -288,9 +298,21 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
   const activeText = lang === 'de' ? card.de : card.en;
   const isLongText = isQuote ? activeText.length > 220 : activeText.length > 130;
 
-  const sourceLabel = lang === 'de' ? card.sourceLabelDe : card.sourceLabelEn;
+  const rawSourceLabel = lang === 'de' ? card.sourceLabelDe : card.sourceLabelEn;
+  const sourceLabel = rawSourceLabel
+    ?.replace(/^Bahá’í Online Bibliothek ·\s*/i, '')
+    .replace(/^Bahá’í Reference Library ·\s*/i, '')
+    .replace(/^Bahá’í\.org ·\s*/i, '');
+  const activeSourceUrl = lang === 'de' ? card.sourceUrlDe : card.sourceUrlEn;
   const quotePrompt = lang === 'de' ? card.promptDe : card.promptEn;
-  const followUp = pickDigDeeper(card.stackId, digCount - 1);
+  const followUpOffset = isQuote ? digCount - (quotePrompt ? 2 : 1) : digCount - 1;
+  const followUp = pickDigDeeper(card.stackId, Math.max(0, followUpOffset));
+  const activeFollowUpText =
+    isQuote && digCount === 1 && quotePrompt
+      ? quotePrompt
+      : lang === 'de'
+        ? followUp.de
+        : followUp.en;
 
   const handleDragEnd = (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
     if (hasSwipedRef.current) return;
@@ -307,7 +329,7 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
       hasSwipedRef.current = true;
       dragX.set(0);
       animate(dragDist, 0, { duration: 0.22, ease: SOFT_EASE });
-      onSwipeAdvance(-1);
+      onSwipeAdvance(isQuote ? 0 : -1);
       return;
     }
 
@@ -339,20 +361,20 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
       }}
       className="relative noble-bezel p-1.5 rounded-[28px] cursor-grab active:cursor-grabbing will-change-transform"
     >
-      {/* Prominent Swipe Left (Thumbs Down) & Swipe Right (Thumbs Up) Pill Stamps */}
+      {/* Prominent Swipe Left (Pass) & Swipe Right (Resonated) Pill Stamps */}
       <motion.span
         aria-hidden="true"
         className="pointer-events-none absolute top-6 right-6 z-20 px-3.5 py-1.5 rounded-full inline-flex items-center gap-1.5 text-xs font-medium tracking-wide backdrop-blur-md"
         style={{
           opacity: leftBadgeOpacity,
           scale: leftBadgeScale,
-          backgroundColor: 'var(--danger-soft)',
-          color: 'var(--danger)',
-          border: '1px solid var(--danger)',
+          backgroundColor: 'var(--elevated)',
+          color: 'var(--ink)',
+          border: '1px solid var(--border-strong)',
         }}
       >
-        <ThumbDownIcon size={14} />
-        <span>{lang === 'de' ? 'Nicht passend' : 'Thumbs down'}</span>
+        <PassCardIcon size={14} />
+        <span>{lang === 'de' ? 'Überspringen' : 'Pass'}</span>
       </motion.span>
       <motion.span
         aria-hidden="true"
@@ -365,8 +387,8 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
           border: '1px solid var(--accent)',
         }}
       >
-        <ThumbUpIcon size={14} />
-        <span>{lang === 'de' ? 'Gefällt uns' : 'Thumbs up'}</span>
+        <ResonateIcon size={14} />
+        <span>{lang === 'de' ? 'Hat uns bewegt' : 'Resonated'}</span>
       </motion.span>
 
       {/* Inner Design 02 Cotton Cardstock with Subtle Drifting Embossed Crest Behind Outline */}
@@ -418,81 +440,33 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
                 {activeText}
               </blockquote>
 
-              {(card.author || sourceLabel || card.sourceUrlDe || card.sourceUrlEn) && (
-                <div className="flex flex-col items-center gap-2 text-xs sm:text-sm pt-1">
-                  {(card.author || sourceLabel) && (
-                    <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1">
-                      {card.author && (
-                        <span className="font-medium" style={{ color: 'var(--gold)' }}>
-                          {card.author}
-                        </span>
-                      )}
-                      {card.author && sourceLabel && (
-                        <span style={{ color: 'var(--ink-muted)' }}>·</span>
-                      )}
-                      {sourceLabel && (
-                        <span style={{ color: 'var(--ink-muted)' }}>{sourceLabel}</span>
-                      )}
-                    </div>
+              {(card.author || sourceLabel) && (
+                <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:text-[13px] pt-1">
+                  {card.author && (
+                    <span className="font-medium" style={{ color: 'var(--gold)' }}>
+                      {card.author}
+                    </span>
                   )}
-
-                  {(card.sourceUrlDe || card.sourceUrlEn) && (
-                    <div className="flex flex-wrap items-center justify-center gap-1.5">
-                      {card.sourceUrlDe && (
-                        <a
-                          href={card.sourceUrlDe}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={card.sourceLabelDe ? `${card.sourceLabelDe} (DE)` : 'Original (DE)'}
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-opacity hover:opacity-80"
-                          style={{
-                            border: '1px solid var(--gold-hairline)',
-                            backgroundColor: lang === 'de' ? 'var(--gold-soft)' : 'transparent',
-                            color: lang === 'de' ? 'var(--gold)' : 'var(--ink-muted)',
-                          }}
-                        >
-                          <span>Original (DE)</span>
-                          <ExternalLinkIcon size={11} />
-                        </a>
-                      )}
-                      {card.sourceUrlEn && (
-                        <a
-                          href={card.sourceUrlEn}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onPointerDown={(e) => e.stopPropagation()}
-                          onClick={(e) => e.stopPropagation()}
-                          aria-label={card.sourceLabelEn ? `${card.sourceLabelEn} (EN)` : 'Original (EN)'}
-                          className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-opacity hover:opacity-80"
-                          style={{
-                            border: '1px solid var(--gold-hairline)',
-                            backgroundColor: lang === 'en' ? 'var(--gold-soft)' : 'transparent',
-                            color: lang === 'en' ? 'var(--gold)' : 'var(--ink-muted)',
-                          }}
-                        >
-                          <span>Original (EN)</span>
-                          <ExternalLinkIcon size={11} />
-                        </a>
-                      )}
-                    </div>
+                  {card.author && sourceLabel && (
+                    <span style={{ color: 'var(--ink-soft)' }}>·</span>
                   )}
-                </div>
-              )}
-
-              {quotePrompt && (
-                <div
-                  className="pt-4 mt-4 border-t text-[clamp(0.95rem,1.35vw,1.18rem)] max-w-[48ch] mx-auto leading-relaxed text-pretty"
-                  style={{ borderColor: 'var(--gold-hairline)', color: 'var(--ink)' }}
-                >
-                  <span
-                    className="block text-[11px] font-medium mb-1.5"
-                    style={{ color: 'var(--ink-muted)' }}
-                  >
-                    {lang === 'de' ? 'Gesprächsimpuls' : 'Reflect together'}
-                  </span>
-                  {quotePrompt}
+                  {sourceLabel &&
+                    (activeSourceUrl ? (
+                      <a
+                        href={activeSourceUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
+                        className="inline-flex items-center gap-1 transition-colors hover:text-[var(--ink)]"
+                        style={{ color: 'var(--ink-muted)' }}
+                      >
+                        <span>{sourceLabel}</span>
+                        <ExternalLinkIcon size={11} />
+                      </a>
+                    ) : (
+                      <span style={{ color: 'var(--ink-muted)' }}>{sourceLabel}</span>
+                    ))}
                 </div>
               )}
             </>
@@ -509,7 +483,7 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
             </p>
           )}
 
-          {/* Smooth Accordion Dig Deeper Layer */}
+          {/* Smooth Accordion Prompt / Dig Deeper Layer */}
           <AnimatePresence initial={false}>
             {digCount > 0 && (
               <motion.div
@@ -536,7 +510,7 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
                       transition={{ duration: 0.16, ease: SOFT_EASE }}
                       className="block"
                     >
-                      {lang === 'de' ? followUp.de : followUp.en}
+                      {activeFollowUpText}
                     </motion.span>
                   </AnimatePresence>
                 </div>
@@ -545,7 +519,7 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
           </AnimatePresence>
         </div>
 
-        {/* Bottom Hairline Rule + Quiet Dig Deeper Anchor (No Stack Icon on Backside) */}
+        {/* Bottom Hairline Rule + Quiet Prompt / Dig Deeper Anchor */}
         <div className="relative z-10 self-end pt-4 flex flex-col items-center gap-2">
           <div
             aria-hidden="true"
@@ -559,14 +533,21 @@ const DraggableCardFace: React.FC<DraggableCardFaceProps> = ({
             whileTap={{ scale: 0.96 }}
             transition={BUTTON_SPRING}
             onPointerDown={(e) => e.stopPropagation()}
-            onClick={() => setDigCount((c) => c + 1)}
+            onClick={() => {
+              if (digCount === 0) onDigDeeper?.();
+              setDigCount((c) => c + 1);
+            }}
             className="text-[11px] sm:text-xs uppercase tracking-[0.2em] font-medium pt-0.5 cursor-pointer transition-opacity hover:opacity-80"
             style={{ color: 'var(--gold)' }}
           >
             {digCount === 0
-              ? lang === 'de'
-                ? 'Tiefer gehen'
-                : 'Dig deeper'
+              ? isQuote
+                ? lang === 'de'
+                  ? 'Gesprächsimpuls'
+                  : 'Reflect together'
+                : lang === 'de'
+                  ? 'Tiefer gehen'
+                  : 'Dig deeper'
               : lang === 'de'
                 ? 'Noch tiefer'
                 : 'Another layer'}
@@ -586,7 +567,7 @@ interface NextCardUnderlayProps {
 const NextCardUnderlay: React.FC<NextCardUnderlayProps> = ({ card, lang, dragDist }) => {
   const scale = useTransform(dragDist, [0, 140], [0.96, 0.996]);
   const y = useTransform(dragDist, [0, 140], [6, 0]);
-  const opacity = useTransform(dragDist, [0, 140], [0.35, 0.92]);
+  const opacity = useTransform(dragDist, [0, 18, 140], [0, 0.28, 0.92]);
 
   const isWildcard = card.kind === 'wildcard';
   const embossPreset = getBacksideEmbossPreset(card.id);
@@ -637,6 +618,15 @@ const NextCardUnderlay: React.FC<NextCardUnderlayProps> = ({ card, lang, dragDis
   );
 };
 
+const LS_DOCK_INFO_SEEN = 'resonance.dockInfoSeen.v1';
+
+const PHASE_LABELS: Record<CardPhase, { de: string; en: string }> = {
+  1: { de: 'Ankommen', en: 'Arrive' },
+  2: { de: 'Entdecken', en: 'Explore' },
+  3: { de: 'Vertiefen', en: 'Deepen' },
+  4: { de: 'Mitnehmen', en: 'Land' },
+};
+
 export const CardDeck: React.FC<CardDeckProps> = ({
   card,
   nextCard,
@@ -644,12 +634,44 @@ export const CardDeck: React.FC<CardDeckProps> = ({
   lang,
   canUndo,
   isFavorite,
+  showPhaseIndicator = false,
   transitionMeta,
   stackMap = STACK_MAP,
   onAdvance,
   onUndo,
   onToggleFavorite,
+  onDigDeeper,
 }) => {
+  const [dockInfoOpen, setDockInfoOpen] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(LS_DOCK_INFO_SEEN) !== '1';
+    } catch {
+      return false;
+    }
+  });
+
+  const closeDockInfo = () => {
+    setDockInfoOpen(false);
+    try {
+      localStorage.setItem(LS_DOCK_INFO_SEEN, '1');
+    } catch {
+      // Ignore storage warnings
+    }
+  };
+
+  useEffect(() => {
+    if (!dockInfoOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDockInfo();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [dockInfoOpen]);
+
+  const handleVoteAdvance = (vote: -1 | 0 | 1) => {
+    if (dockInfoOpen) closeDockInfo();
+    onAdvance(vote);
+  };
   const dragX = useMotionValue(0);
   const dragDist = useMotionValue(0);
   const wheelCooldownUntilRef = useRef<number>(0);
@@ -663,7 +685,10 @@ export const CardDeck: React.FC<CardDeckProps> = ({
 
   const stack = getStackMetaSafe(stackMap, card.stackId);
   const isWildcard = card.kind === 'wildcard';
+  const isQuote = card.kind === 'quote';
   const accentColor = isWildcard ? WILDCARD_ACCENT : stack.accent;
+  const activePhase: CardPhase = isQuote ? 3 : getCardPhase(card);
+  const phaseLabel = lang === 'de' ? PHASE_LABELS[activePhase].de : PHASE_LABELS[activePhase].en;
 
   const stackLabel = isWildcard
     ? lang === 'de'
@@ -703,10 +728,8 @@ export const CardDeck: React.FC<CardDeckProps> = ({
             <span className="font-medium" style={{ color: 'var(--ink)' }}>
               {stackLabel}
             </span>
-            {card.ruhiChapter && (
-              <span style={{ color: 'var(--ink-soft)' }}>
-                · {lang === 'de' ? `Kap. ${card.ruhiChapter}` : `Ch. ${card.ruhiChapter}`}
-              </span>
+            {showPhaseIndicator && (
+              <span style={{ color: 'var(--ink-soft)' }}>· {phaseLabel}</span>
             )}
             {card.fromGroup && (
               <span
@@ -731,7 +754,7 @@ export const CardDeck: React.FC<CardDeckProps> = ({
               whileTap={{ scale: 0.92 }}
               transition={BUTTON_SPRING}
               onClick={onUndo}
-              aria-label={lang === 'de' ? 'Zurück' : 'Undo'}
+              aria-label={lang === 'de' ? 'Vorherige Karte' : 'Previous card'}
               title={lang === 'de' ? 'Vorherige Karte' : 'Previous card'}
               className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--elevated)] cursor-pointer"
               style={{ color: 'var(--ink-muted)' }}
@@ -745,8 +768,24 @@ export const CardDeck: React.FC<CardDeckProps> = ({
             whileTap={{ scale: 0.88 }}
             transition={BUTTON_SPRING}
             onClick={onToggleFavorite}
-            aria-label={lang === 'de' ? 'Karte merken' : 'Save card'}
-            title={lang === 'de' ? 'Karte merken' : 'Save card'}
+            aria-label={
+              isFavorite
+                ? lang === 'de'
+                  ? 'Nicht mehr merken'
+                  : 'Remove from saved'
+                : lang === 'de'
+                  ? 'Karte merken'
+                  : 'Save card'
+            }
+            title={
+              isFavorite
+                ? lang === 'de'
+                  ? 'Nicht mehr merken'
+                  : 'Remove from saved'
+                : lang === 'de'
+                  ? 'Karte merken'
+                  : 'Save card'
+            }
             className="w-8 h-8 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--elevated)] cursor-pointer"
             style={{ color: isFavorite ? 'var(--gold)' : 'var(--ink-muted)' }}
           >
@@ -817,7 +856,8 @@ export const CardDeck: React.FC<CardDeckProps> = ({
               dragDist={dragDist}
               wheelCooldownUntilRef={wheelCooldownUntilRef}
               transitionMeta={transitionMeta}
-              onSwipeAdvance={(vote) => onAdvance(vote)}
+              onSwipeAdvance={(vote) => handleVoteAdvance(vote)}
+              onDigDeeper={onDigDeeper}
             />
           </AnimatePresence>
         </div>
@@ -861,10 +901,12 @@ export const CardDeck: React.FC<CardDeckProps> = ({
         )}
       </div>
 
-      {/* Rounded Pill 3-Part Vote-to-Advance Dock */}
-      <div className="pt-1.5 sm:pt-2 flex flex-col items-center gap-1.5">
+      {/* Mathematically Centered 2-Option Dock + Whisper-Subtle ? Trigger */}
+      <div className="pt-2 sm:pt-2.5 w-full grid grid-cols-[1fr_auto_1fr] items-center">
+        <div aria-hidden="true" />
+
         <div
-          className="inline-flex items-center p-1.5 sm:p-2 rounded-full gap-1.5 sm:gap-2"
+          className="inline-flex items-center p-1.5 rounded-full gap-1.5 justify-self-center"
           style={{
             backgroundColor: 'var(--subtle)',
             border: '1px solid var(--border-strong)',
@@ -874,58 +916,39 @@ export const CardDeck: React.FC<CardDeckProps> = ({
           <motion.div style={{ scale: downHintScale }}>
             <motion.button
               type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.92 }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
               transition={BUTTON_SPRING}
-              onClick={() => onAdvance(-1)}
-              aria-label={lang === 'de' ? 'Nicht passend, nächste Karte' : 'Not for us, next card'}
-              title={lang === 'de' ? 'Daumen runter & nächste' : 'Thumbs down & next'}
-              className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-colors hover:bg-[var(--elevated)] cursor-pointer"
+              onClick={() => handleVoteAdvance(isQuote ? 0 : -1)}
+              aria-label={lang === 'de' ? 'Überspringen' : 'Pass'}
+              className="relative h-11 sm:h-12 min-w-[130px] sm:min-w-[148px] px-5 rounded-full inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-medium transition-colors hover:bg-[var(--elevated)] cursor-pointer"
               style={{ color: 'var(--ink-muted)' }}
             >
               <motion.span
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 rounded-full flex items-center justify-center"
+                className="pointer-events-none absolute inset-0 rounded-full"
                 style={{
                   opacity: downHintGlow,
-                  backgroundColor: 'var(--danger-soft)',
-                  color: 'var(--danger)',
-                  border: '1.5px solid var(--danger)',
+                  backgroundColor: 'var(--elevated)',
+                  border: '1px solid var(--border-strong)',
                 }}
-              >
-                <ThumbDownIcon size={18} />
-              </motion.span>
-              <ThumbDownIcon size={18} />
+              />
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <PassCardIcon size={16} />
+                <span>{lang === 'de' ? 'Überspringen' : 'Pass'}</span>
+              </span>
             </motion.button>
           </motion.div>
-
-          <motion.button
-            type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.95 }}
-            transition={BUTTON_SPRING}
-            onClick={() => onAdvance(0)}
-            aria-label={lang === 'de' ? 'Nächste Karte ohne Bewertung' : 'Next card without voting'}
-            className="h-11 sm:h-12 px-7 sm:px-9 rounded-full inline-flex items-center gap-1.5 text-sm sm:text-[15px] font-medium transition-opacity hover:opacity-90 cursor-pointer"
-            style={{
-              backgroundColor: 'var(--elevated)',
-              color: 'var(--ink)',
-            }}
-          >
-            <span>{lang === 'de' ? 'Weiter' : 'Next'}</span>
-            <ChevronRightIcon size={16} />
-          </motion.button>
 
           <motion.div style={{ scale: upHintScale }}>
             <motion.button
               type="button"
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.92 }}
+              whileHover={{ scale: 1.02 }}
+              whileTap={{ scale: 0.96 }}
               transition={BUTTON_SPRING}
-              onClick={() => onAdvance(1)}
-              aria-label={lang === 'de' ? 'Gute Frage, nächste Karte' : 'Resonated, next card'}
-              title={lang === 'de' ? 'Daumen hoch & nächste' : 'Thumbs up & next'}
-              className="relative w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center transition-opacity hover:opacity-90 cursor-pointer"
+              onClick={() => handleVoteAdvance(1)}
+              aria-label={lang === 'de' ? 'Hat uns bewegt' : 'Resonated'}
+              className="relative h-11 sm:h-12 min-w-[130px] sm:min-w-[148px] px-5 rounded-full inline-flex items-center justify-center gap-2 text-xs sm:text-sm font-semibold transition-opacity hover:opacity-92 cursor-pointer"
               style={{
                 backgroundColor: 'var(--accent)',
                 color: 'var(--accent-ink)',
@@ -939,26 +962,154 @@ export const CardDeck: React.FC<CardDeckProps> = ({
                   boxShadow: '0 0 0 3px var(--accent-soft), 0 0 0 1.5px var(--accent)',
                 }}
               />
-              <ThumbUpIcon size={18} />
+              <span className="relative z-10 inline-flex items-center gap-2">
+                <ResonateIcon size={16} />
+                <span>{lang === 'de' ? 'Hat uns bewegt' : 'Resonated'}</span>
+              </span>
             </motion.button>
           </motion.div>
         </div>
 
-        <span
-          className="text-[11px] tabular-nums truncate max-w-full text-center"
-          style={{ color: 'var(--ink-soft)' }}
-        >
-          {remainingCount}{' '}
-          {remainingCount === 1
-            ? lang === 'de'
-              ? 'Karte übrig'
-              : 'card left'
-            : lang === 'de'
-              ? 'Karten übrig'
-              : 'cards left'}{' '}
-          · {lang === 'de' ? 'Links / rechts wischen' : 'Swipe left / right to rate'}
-        </span>
+        <div className="flex justify-start pl-2.5">
+          <button
+            type="button"
+            onClick={() => setDockInfoOpen(true)}
+            aria-label={
+              lang === 'de'
+                ? 'Was bedeuten Überspringen und Hat uns bewegt?'
+                : 'What do Pass and Resonated mean?'
+            }
+            title={lang === 'de' ? 'Erklärung anzeigen' : 'How this works'}
+            className="w-8 h-8 rounded-full flex items-center justify-center transition-all opacity-85 hover:opacity-100 hover:bg-[var(--elevated)] hover:text-[var(--ink)] cursor-pointer shrink-0"
+            style={{
+              backgroundColor: 'var(--subtle)',
+              color: 'var(--ink-muted)',
+              border: '1px solid var(--border-strong)',
+            }}
+          >
+            <QuestionMarkIcon size={15} />
+          </button>
+        </div>
       </div>
+
+      {/* Quick Pop-up Explaining Pass & Resonated */}
+      <AnimatePresence>
+        {dockInfoOpen && (
+          <motion.div
+            key="dock-info-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-label={
+              lang === 'de'
+                ? 'Hinweis zu Überspringen und Hat uns bewegt'
+                : 'About Pass and Resonated'
+            }
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 backdrop-blur-[2px]"
+            style={{ backgroundColor: 'var(--scrim)' }}
+            onClick={closeDockInfo}
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 12 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 8 }}
+              transition={CARD_SPRING}
+              className="w-full max-w-sm p-1.5 rounded-[26px]"
+              style={{
+                backgroundColor: 'var(--subtle)',
+                border: '1px solid var(--border-strong)',
+                boxShadow: 'var(--shadow-card)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div
+                className="noble-card rounded-[20px] p-6 space-y-4"
+                style={{ border: '1px solid var(--gold-hairline)' }}
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-serif-card text-lg font-medium m-0">
+                    {lang === 'de' ? 'Kurzer Hinweis' : 'Quick guide'}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={closeDockInfo}
+                    aria-label={lang === 'de' ? 'Schließen' : 'Close'}
+                    className="w-7 h-7 rounded-full flex items-center justify-center hover:bg-[var(--elevated)] cursor-pointer"
+                    style={{ color: 'var(--ink-muted)' }}
+                  >
+                    <CloseIcon size={14} />
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  <div
+                    className="flex items-start gap-3 rounded-2xl p-3.5"
+                    style={{ backgroundColor: 'var(--subtle)', border: '1px solid var(--border)' }}
+                  >
+                    <div
+                      className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center"
+                      style={{ backgroundColor: 'var(--elevated)', color: 'var(--ink)' }}
+                    >
+                      <PassCardIcon size={15} />
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>
+                        {lang === 'de' ? 'Überspringen' : 'Pass'}
+                      </div>
+                      <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--ink-muted)' }}>
+                        {lang === 'de'
+                          ? 'Wenn eine Frage gerade nicht passt – ihr geht direkt zur nächsten Karte.'
+                          : 'When a card isn’t right for this moment—moves smoothly to the next one.'}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div
+                    className="flex items-start gap-3 rounded-2xl p-3.5"
+                    style={{ backgroundColor: 'var(--subtle)', border: '1px solid var(--border)' }}
+                  >
+                    <div
+                      className="w-8 h-8 rounded-full shrink-0 flex items-center justify-center"
+                      style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                    >
+                      <ResonateIcon size={15} />
+                    </div>
+                    <div className="space-y-0.5">
+                      <div className="text-xs font-semibold" style={{ color: 'var(--ink)' }}>
+                        {lang === 'de' ? 'Hat uns bewegt' : 'Resonated'}
+                      </div>
+                      <p className="text-xs leading-relaxed m-0" style={{ color: 'var(--ink-muted)' }}>
+                        {lang === 'de'
+                          ? 'Wenn die Frage ein gutes Gespräch angestoßen hat – so bleiben die stärksten Karten im Fokus.'
+                          : 'When a card sparked a meaningful conversation—quietly helps surface the strongest questions.'}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-1">
+                  <span className="text-[11px]" style={{ color: 'var(--ink-soft)' }}>
+                    {lang === 'de'
+                      ? 'Wischen funktioniert genauso.'
+                      : 'Swiping left or right works too.'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={closeDockInfo}
+                    className="px-4 py-1.5 rounded-full text-xs font-semibold cursor-pointer"
+                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                  >
+                    {lang === 'de' ? 'Verstanden' : 'Got it'}
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };

@@ -37,7 +37,7 @@ export const SavedCardsList: React.FC<SavedCardsListProps> = ({ variant = 'drawe
             </span>
             <p className="text-sm max-w-sm m-0" style={{ color: 'var(--ink-muted)' }}>
               {isDe
-                ? 'Noch keine Karten gespeichert. Tippe beim Spielen auf das Lesezeichen-Symbol.'
+                ? 'Noch keine Karten gemerkt. Tippt beim Spielen auf das Lesezeichen-Symbol, um Lieblingskarten hier zu sammeln.'
                 : 'No saved cards yet. Tap the bookmark icon while playing to keep favorites here.'}
             </p>
             <button
@@ -49,7 +49,7 @@ export const SavedCardsList: React.FC<SavedCardsListProps> = ({ variant = 'drawe
                 color: 'var(--accent-ink)',
               }}
             >
-              {isDe ? 'Stapel entdecken' : 'Explore stacks'}
+              {isDe ? 'Gespräch beginnen' : 'Start a conversation'}
             </button>
           </div>
         </div>
@@ -59,7 +59,7 @@ export const SavedCardsList: React.FC<SavedCardsListProps> = ({ variant = 'drawe
     return (
       <div className="py-12 text-center text-sm" style={{ color: 'var(--ink-muted)' }}>
         {isDe
-          ? 'Noch keine Karten gespeichert. Tippe beim Spielen auf das Lesezeichen-Symbol.'
+          ? 'Noch keine Karten gemerkt. Tippt beim Spielen auf das Lesezeichen-Symbol, um Lieblingskarten hier zu sammeln.'
           : 'No saved cards yet. Tap the bookmark icon while playing to keep favorites here.'}
       </div>
     );
@@ -86,7 +86,7 @@ export const SavedCardsList: React.FC<SavedCardsListProps> = ({ variant = 'drawe
                 <button
                   type="button"
                   onClick={() => toggleFavorite(card.id)}
-                  aria-label={isDe ? 'Aus gespeicherten Karten entfernen' : 'Remove saved card'}
+                  aria-label={isDe ? 'Aus gemerkten Karten entfernen' : 'Remove saved card'}
                   className="p-1 rounded-full hover:bg-[var(--elevated)] cursor-pointer"
                   style={{ color: 'var(--gold)' }}
                 >

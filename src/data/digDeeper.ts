@@ -16,7 +16,7 @@ export const DIG_DEEPER_PROMPTS: Record<string, FollowUpPrompt[]> = {
       en: 'Who would you most love to share something like that with next?',
     },
     {
-      de: 'Was verrät das über das, was dir im Kern wirklich Freude schenkt?',
+      de: 'Was verrät das darüber, was dir wirklich Freude schenkt?',
       en: 'What does that reveal about what genuinely brings you joy?',
     },
     {
@@ -52,11 +52,11 @@ export const DIG_DEEPER_PROMPTS: Record<string, FollowUpPrompt[]> = {
   ],
   vulnerability: [
     {
-      de: 'Was hat dich damals oder heute inmitten dessen getragen?',
+      de: 'Was hat dich damals – oder auch heute – mitten darin getragen?',
       en: 'What held or sustained you in the middle of that?',
     },
     {
-      de: 'Wenn ein enger Freund dir genau das anvertrauen würde – was würdest du ihm zusprechen?',
+      de: 'Wenn dir ein vertrauter Mensch genau das anvertrauen würde – was würdest du ihm sagen?',
       en: 'If a close friend shared that exact thing with you, what would you say to them?',
     },
     {
@@ -64,7 +64,7 @@ export const DIG_DEEPER_PROMPTS: Record<string, FollowUpPrompt[]> = {
       en: 'What quiet truth or resilience sits underneath that experience for you?',
     },
     {
-      de: 'Wie darf man dich an Tagen begleiten, an denen sich das besonders schwer anfühlt?',
+      de: 'Wie können Menschen, die dir nahestehen, an Tagen für dich da sein, an denen sich das schwer anfühlt?',
       en: 'How can the people who love you show up for you on days when that feels heavy?',
     },
     {
@@ -74,20 +74,20 @@ export const DIG_DEEPER_PROMPTS: Record<string, FollowUpPrompt[]> = {
   ],
   friendship: [
     {
-      de: 'Wann hast du das zwischen uns – oder mit einem lieben Menschen – besonders gespürt?',
-      en: 'When have you felt that most vividly between us—or with someone you care about?',
+      de: 'Wann hast du das zuletzt mit einem lieben Menschen – oder in einer Runde wie dieser – besonders gespürt?',
+      en: 'When have you felt that most vividly with someone you care about—or in a circle like this?',
     },
     {
-      de: 'Was hilft dir, in solchen Momenten noch offener und mutiger zu bleiben?',
-      en: 'What helps you stay open and brave in moments like that?',
+      de: 'Was hilft dir, in solchen Momenten offen und ehrlich zu bleiben?',
+      en: 'What helps you stay open and honest in moments like that?',
     },
     {
-      de: 'Was möchtest du mir oder deinen engsten Freunden künftig noch bewusster schenken?',
-      en: 'What do you want to offer me or your closest friends more intentionally going forward?',
+      de: 'Was möchtest du den Menschen, die dir nahestehen, künftig noch bewusster schenken?',
+      en: 'What do you want to offer the people close to you more intentionally going forward?',
     },
     {
-      de: 'Welche kleine Geste zwischen uns könnte das schon heute Abend lebendig machen?',
-      en: 'What small gesture between us could bring that to life even tonight?',
+      de: 'Welche kleine Geste im Alltag könnte genau das schon diese Woche lebendig machen?',
+      en: 'What small everyday gesture could bring that to life even this week?',
     },
     {
       de: 'Was habt ihr gemeinsam gelernt, das eure Verbindung tiefer gemacht hat?',
@@ -108,12 +108,34 @@ export const DIG_DEEPER_PROMPTS: Record<string, FollowUpPrompt[]> = {
       en: 'What habit or posture helps you stay anchored in that amid a busy week?',
     },
     {
-      de: 'Welche Hoffnung für dich oder die Welt wächst für dich aus diesem Gedanken?',
+      de: 'Welche Hoffnung – für dich selbst oder für die Welt – wächst aus diesem Gedanken?',
       en: 'What hope—for yourself or the world—grows out of that thought for you?',
     },
     {
-      de: 'Mit wem oder wofür möchtest du diese Kraft als Dienst im Kleinen teilen?',
-      en: 'Where or with whom would you like to turn that feeling into a quiet act of service?',
+      de: 'Wo im Alltag könntest du diese innere Ruhe oder Kraft direkt weitergeben?',
+      en: 'Where in everyday life could you pass that quiet energy on to someone else?',
+    },
+  ],
+  community: [
+    {
+      de: 'Woran merkst du im Kleinen, dass gemeinsames Handeln tatsächlich etwas bewegt?',
+      en: 'Where do you notice in small ways that acting together actually shifts things?',
+    },
+    {
+      de: 'Welche Haltung eines anderen Menschen hat dich dabei besonders inspiriert?',
+      en: 'What attitude in someone else inspired you most in a moment like that?',
+    },
+    {
+      de: 'Was würde es leicht machen, genau so einen Schritt öfter im Alltag zu gehen?',
+      en: 'What would make it easier to take a small step like that more often in daily life?',
+    },
+    {
+      de: 'Wer in deinem Umfeld teilt diese Hoffnung vielleicht schon – auch wenn ihr noch nie darüber gesprochen habt?',
+      en: 'Who around you might already share that hope, even if you have never talked about it?',
+    },
+    {
+      de: 'Welches kleine, konkrete Zeichen der Verbundenheit könntest du schon diese Woche setzen?',
+      en: 'What small, real sign of connection could begin this week?',
     },
   ],
   quotes: [
@@ -128,6 +150,10 @@ export const DIG_DEEPER_PROMPTS: Record<string, FollowUpPrompt[]> = {
     {
       de: 'Wo hast du genau diese Wahrheit schon einmal in einem Menschen lebendig gesehen?',
       en: 'Where have you witnessed this exact truth lived out by someone you know?',
+    },
+    {
+      de: 'Wie könnte dieser Gedanke unser Miteinander – im Freundeskreis, in der Familie oder Nachbarschaft – konkret prägen?',
+      en: 'How could this thought quietly shape how we show up for friends, family, or neighbors?',
     },
   ],
 };

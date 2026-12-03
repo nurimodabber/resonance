@@ -86,23 +86,29 @@ export const JoinRoomPage: React.FC<JoinRoomPageProps> = ({ roomCode }) => {
           className="px-3 py-1 rounded-full text-xs font-medium"
           style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
         >
-          {isDe ? `Runde ${normalizedCode}` : `Room ${normalizedCode}`}
+          {isDe ? `Raum ${normalizedCode}` : `Room ${normalizedCode}`}
         </span>
       </div>
 
       {/* Double-Bezel Header & Mode Switch */}
-      <div className="sculpted-bezel p-1.5 rounded-[28px]">
-        <div className="cardstock rounded-[22px] p-5 sm:p-6 space-y-4">
-          <div>
-            <h1 className="font-serif-card text-2xl font-medium m-0">
-              {isDe ? 'Frage in die Runde geben' : 'Drop a question into the pile'}
-            </h1>
-            <p className="text-xs sm:text-sm m-0 mt-1" style={{ color: 'var(--ink-muted)' }}>
-              {isDe
-                ? 'Standardmäßig anonym – deine Frage mischt sich automatisch in den aktuellen Stapel.'
-                : 'Anonymous by default—anything you add shuffles straight into tonight’s deck.'}
-            </p>
-          </div>
+      <div className="noble-bezel p-1.5 rounded-[28px]">
+        <div className="noble-card relative rounded-[22px] p-5 sm:p-6 space-y-4">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-2.5 rounded-[16px] border"
+            style={{ borderColor: 'var(--gold-hairline)' }}
+          />
+          <div className="relative z-10 space-y-4">
+            <div>
+              <h1 className="font-serif-card text-2xl font-medium m-0">
+                {isDe ? 'Frage in die Runde geben' : 'Drop a question into the pile'}
+              </h1>
+              <p className="text-xs sm:text-sm m-0 mt-1" style={{ color: 'var(--ink-muted)' }}>
+                {isDe
+                  ? 'Auf Wunsch ganz anonym – deine Frage mischt sich automatisch in den Stapel.'
+                  : 'Anonymous by default — your question shuffles straight into the deck.'}
+              </p>
+            </div>
 
           {/* Tabs */}
           <div
@@ -129,7 +135,7 @@ export const JoinRoomPage: React.FC<JoinRoomPageProps> = ({ roomCode }) => {
                 color: tab === 'browse' ? 'var(--accent-ink)' : 'var(--ink-muted)',
               }}
             >
-              {isDe ? 'Aus Stapeln wählen' : 'Pick from decks'}
+              {isDe ? 'Aus Stapeln wählen' : 'Pick from stacks'}
             </button>
           </div>
 
@@ -186,7 +192,7 @@ export const JoinRoomPage: React.FC<JoinRoomPageProps> = ({ roomCode }) => {
                   className="block text-xs font-medium mb-1.5"
                   style={{ color: 'var(--ink-muted)' }}
                 >
-                  {isDe ? 'Name (optional – leer lassen für anonym)' : 'Name (optional — leave blank for anonymous)'}
+                  {isDe ? 'Name (optional – leer lassen, um anonym zu bleiben)' : 'Name (optional — leave blank for anonymous)'}
                 </label>
                 <input
                   id="qr-author-input"
@@ -211,11 +217,11 @@ export const JoinRoomPage: React.FC<JoinRoomPageProps> = ({ roomCode }) => {
               >
                 {submitting
                   ? isDe
-                    ? 'Wird eingeworfen…'
-                    : 'Adding to pile…'
+                    ? 'Wird hinzugefügt…'
+                    : 'Adding…'
                   : isDe
-                    ? 'In den Stapel werfen'
-                    : 'Add to tonight’s pile'}
+                    ? 'In den Stapel legen'
+                    : 'Add to the deck'}
               </button>
             </form>
           ) : (
@@ -236,7 +242,7 @@ export const JoinRoomPage: React.FC<JoinRoomPageProps> = ({ roomCode }) => {
                 <select
                   value={filterStack}
                   onChange={(e) => setFilterStack(e.target.value as StackId | 'all')}
-                  aria-label="Filter by stack"
+                  aria-label={isDe ? 'Nach Stapel filtern' : 'Filter by stack'}
                   className="rounded-full px-3.5 py-2 text-xs"
                   style={{
                     backgroundColor: 'var(--subtle)',
@@ -290,7 +296,7 @@ export const JoinRoomPage: React.FC<JoinRoomPageProps> = ({ roomCode }) => {
                           color: added ? 'var(--accent)' : 'var(--ink)',
                         }}
                       >
-                        {added ? (isDe ? 'Drin' : 'Added') : isDe ? 'Wählen' : 'Add'}
+                        {added ? (isDe ? 'Dabei' : 'Added') : isDe ? 'Hinzufügen' : 'Add'}
                       </button>
                     </div>
                   );
@@ -298,6 +304,7 @@ export const JoinRoomPage: React.FC<JoinRoomPageProps> = ({ roomCode }) => {
               </div>
             </div>
           )}
+          </div>
         </div>
       </div>
     </main>

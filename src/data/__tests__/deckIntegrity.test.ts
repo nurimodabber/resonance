@@ -4,30 +4,43 @@ import { CURATED_QUOTES } from '../quotes';
 import { STACKS } from '../stacks';
 import {
   buildSessionDeck,
+  getCardPhase,
   mixSubmissionsIntoQueue,
 } from '../../utils/deckEngine';
-import type { GroupSubmission } from '../../types/deck';
+import type { CardPhase, GroupSubmission } from '../../types/deck';
 
 describe('Resonance Curated Deck Integrity', () => {
-  it('has exact question counts across the 5 question stacks plus 4 wildcards', () => {
+  it('organizes curated questions across the 5 universal categories with complete 4-phase coverage in every category', () => {
     const questions = CURATED_QUESTIONS.filter((c) => c.kind === 'question');
     const wildcards = CURATED_QUESTIONS.filter((c) => c.kind === 'wildcard');
 
-    const counts: Record<string, number> = {};
-    for (const q of questions) {
-      counts[q.stackId] = (counts[q.stackId] || 0) + 1;
+    const expectedStacks = ['warmup', 'reflection', 'friendship', 'spirituality', 'community'];
+    const phaseCountsByStack: Record<string, Record<CardPhase, number>> = {};
+
+    for (const id of expectedStacks) {
+      phaseCountsByStack[id] = { 1: 0, 2: 0, 3: 0, 4: 0 };
     }
 
-    expect(counts.warmup).toBe(25);
-    expect(counts.reflection).toBe(25);
-    expect(counts.vulnerability).toBe(22);
-    expect(counts.friendship).toBe(31);
-    expect(counts.spirituality).toBe(31);
-    expect(questions).toHaveLength(134);
+    for (const q of questions) {
+      expect(expectedStacks).toContain(q.stackId);
+      expect([1, 2, 3, 4]).toContain(q.phase);
+      phaseCountsByStack[q.stackId][q.phase!] += 1;
+    }
+
+    for (const id of expectedStacks) {
+      expect(phaseCountsByStack[id][1]).toBeGreaterThanOrEqual(4);
+      expect(phaseCountsByStack[id][2]).toBeGreaterThanOrEqual(6);
+      expect(phaseCountsByStack[id][3]).toBeGreaterThanOrEqual(6);
+      expect(phaseCountsByStack[id][4]).toBeGreaterThanOrEqual(3);
+    }
+
     expect(wildcards).toHaveLength(4);
+    for (const wc of wildcards) {
+      expect(wc.phase).toBe(4);
+    }
   });
 
-  it('excludes all cards the user explicitly removed and applies requested edits', () => {
+  it('applies planned removals, constructive adaptations, and keeps Q25, B9, and new B11', () => {
     const all = [...CURATED_QUESTIONS, ...CURATED_QUOTES];
     const ids = new Set(all.map((c) => c.id));
 
@@ -45,64 +58,55 @@ describe('Resonance Curated Deck Integrity', () => {
       'VB3',
       'VB10',
       'V1',
+      'V10',
+      'VB14',
+      'VB6',
+      'V13',
+      'VB7',
+      'VB8',
+      'VB11',
+      'RB11',
+      'R15',
+      'FB5',
+      'FB8',
+      'FB4',
+      'F9',
+      'W8',
+      'W9',
     ]) {
       expect(ids.has(removedId)).toBe(false);
     }
 
-    // Specific user wording edits
-    const w3 = CURATED_QUESTIONS.find((c) => c.id === 'W3')!;
-    expect(w3.de).toContain('aufgeben');
-    expect(w3.de).not.toContain('missen');
+    // Specific adapted questions
+    const vb12 = CURATED_QUESTIONS.find((c) => c.id === 'VB12')!;
+    expect(vb12.stackId).toBe('reflection');
+    expect(vb12.de).toContain('Kraft');
 
-    const r16 = CURATED_QUESTIONS.find((c) => c.id === 'R16')!;
-    expect(r16.de).toBe('Wie möchtest du eines Tages in Erinnerung bleiben?');
+    const v6 = CURATED_QUESTIONS.find((c) => c.id === 'V6')!;
+    expect(v6.stackId).toBe('friendship');
+    expect(v6.de).toContain('enger gemacht');
 
-    const vb2 = CURATED_QUESTIONS.find((c) => c.id === 'VB2')!;
-    expect(vb2.de).toContain('gelehrt und vorangebracht');
+    const vb15 = CURATED_QUESTIONS.find((c) => c.id === 'VB15')!;
+    expect(vb15.stackId).toBe('friendship');
+    expect(vb15.de).toContain('beistehen');
 
-    const vb5 = CURATED_QUESTIONS.find((c) => c.id === 'VB5')!;
-    expect(vb5.de).toContain('davon losgelöst zu sein');
+    const x1 = CURATED_QUESTIONS.find((c) => c.id === 'X1')!;
+    expect(x1.de).toContain('positiv überrascht');
 
-    const f2 = CURATED_QUESTIONS.find((c) => c.id === 'F2')!;
-    expect(f2.de).toContain('Freundschaft');
-    expect(f2.en).toContain('friendship');
+    const sb10 = CURATED_QUESTIONS.find((c) => c.id === 'SB10')!;
+    expect(sb10.de).toContain('Gewissen');
 
-    const sb12 = CURATED_QUESTIONS.find((c) => c.id === 'SB12')!;
-    expect(sb12.de).not.toContain('Schriften');
-    expect(sb12.de).toContain('Lebensfrage');
-
-    const sb14 = CURATED_QUESTIONS.find((c) => c.id === 'SB14')!;
-    expect(sb14.de).toContain('Diener Gottes');
-    expect(sb14.en).toContain('servant of God');
-
-    const s3 = CURATED_QUESTIONS.find((c) => c.id === 'S3')!;
-    expect(s3.de).toContain('Reflexion');
-    expect(s3.de).not.toContain('Einkehr');
-
-    const sb1 = CURATED_QUESTIONS.find((c) => c.id === 'SB1')!;
-    expect(sb1.de).toContain('jemandem wirklich zu verzeihen');
-    expect(sb1.de).not.toContain('wem hast du vergeben');
-
-    const vb1 = CURATED_QUESTIONS.find((c) => c.id === 'VB1')!;
-    expect(vb1.de).toContain('leichter werden');
-
-    const v15 = CURATED_QUESTIONS.find((c) => c.id === 'V15')!;
-    expect(v15.de).toContain('früher zu bemerken');
-
-    const fb13 = CURATED_QUESTIONS.find((c) => c.id === 'FB13')!;
-    expect(fb13.de).toContain('engsten Freundschaften');
-
-    const fb17 = CURATED_QUESTIONS.find((c) => c.id === 'FB17')!;
-    expect(fb17.de).toContain('Woran wächst eine Freundschaft');
-
-    const fb2 = CURATED_QUESTIONS.find((c) => c.id === 'FB2')!;
-    expect(fb2.de).toContain('Woran merkst du');
-
+    // Quotes preserved + B11 added
     const b9 = CURATED_QUOTES.find((c) => c.id === 'B9')!;
     expect(b9.author).toBe('‘Abdu’l-Bahá');
 
     const q25 = CURATED_QUOTES.find((c) => c.id === 'Q25')!;
     expect(q25.author).toBe('Werner Heisenberg');
+
+    const b11 = CURATED_QUOTES.find((c) => c.id === 'B11')!;
+    expect(b11.author).toBe('‘Abdu’l-Bahá');
+    expect(b11.de).toContain('zwei Flügel');
+    expect(b11.en).toContain('two wings');
   });
 
   it('keeps Ruhi subfolder strictly to Ruhi Book 1 Chapters 1, 2, and 3 including Hidden Words Persian 5', () => {
@@ -166,38 +170,91 @@ describe('Resonance Curated Deck Integrity', () => {
   });
 });
 
-describe('Deck Engine & QR Mixing', () => {
+describe('Deck Engine 4-Phase Arc & QR Mixing', () => {
   const catalog = [...CURATED_QUESTIONS, ...CURATED_QUOTES];
 
-  it('builds a no-repeat Progressively Deeper session with healthy ring pacing and wildcards', () => {
-    const defaultDeck = buildSessionDeck(catalog, { type: 'journey' }, () => 0.42);
-    const defaultIds = defaultDeck.map((c) => c.id);
-    expect(new Set(defaultIds).size).toBe(defaultIds.length);
+  it('builds a monotonic 4-phase guided deck across multiple categories and ends in Phase 4', () => {
+    const deck = buildSessionDeck(
+      catalog,
+      {
+        type: 'guided',
+        stackIds: ['warmup', 'reflection', 'friendship', 'spirituality', 'community'],
+        length: 16,
+      },
+      () => 0.42,
+    );
 
-    // Default (~25 questions + natural wildcards): 5 warm-up, 7 reflection, 13 balanced deep cards
-    expect(defaultDeck.slice(0, 5).every((c) => c.stackId === 'warmup')).toBe(true);
-    expect(defaultDeck.filter((c) => c.kind === 'question')).toHaveLength(25);
-    expect(defaultDeck.some((c) => c.kind === 'wildcard')).toBe(true);
+    const ids = deck.map((c) => c.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(deck.filter((c) => c.kind === 'question')).toHaveLength(16);
 
-    const shortDeck = buildSessionDeck(catalog, { type: 'journey', length: 15 }, () => 0.42);
-    expect(shortDeck.slice(0, 3).every((c) => c.stackId === 'warmup')).toBe(true);
-    expect(shortDeck.filter((c) => c.kind === 'question')).toHaveLength(15);
+    const phases = deck.map((c) => getCardPhase(c));
+    for (let i = 1; i < phases.length; i++) {
+      expect(phases[i]).toBeGreaterThanOrEqual(phases[i - 1]);
+    }
+    expect(phases[0]).toBe(1);
+    expect(phases[phases.length - 1]).toBe(4);
+  });
 
-    const mediumLongDeck = buildSessionDeck(catalog, { type: 'journey', length: 40 }, () => 0.42);
-    expect(mediumLongDeck.slice(0, 8).every((c) => c.stackId === 'warmup')).toBe(true);
-    expect(mediumLongDeck.filter((c) => c.kind === 'question')).toHaveLength(40);
+  it('maintains the 4-phase arc even when only a single category is chosen', () => {
+    for (const stackId of ['warmup', 'reflection', 'friendship', 'spirituality', 'community']) {
+      const deck = buildSessionDeck(
+        catalog,
+        {
+          type: 'guided',
+          stackIds: [stackId],
+          length: 16,
+        },
+        () => 0.37,
+      );
+      expect(deck.filter((c) => c.kind === 'question')).toHaveLength(16);
+      const phases = deck.map((c) => getCardPhase(c));
+      for (let i = 1; i < phases.length; i++) {
+        expect(phases[i]).toBeGreaterThanOrEqual(phases[i - 1]);
+      }
+      expect(phases[0]).toBe(1);
+      expect(phases[phases.length - 1]).toBe(4);
+    }
+  });
 
-    const step20Deck = buildSessionDeck(catalog, { type: 'journey', length: 20 }, () => 0.42);
-    expect(step20Deck.slice(0, 4).every((c) => c.stackId === 'warmup')).toBe(true);
-    expect(step20Deck.filter((c) => c.kind === 'question')).toHaveLength(20);
+  it('weaves quotes gently into Phase 3 when quotes is included in guided stackIds', () => {
+    const deck = buildSessionDeck(
+      catalog,
+      {
+        type: 'guided',
+        stackIds: ['friendship', 'quotes'],
+        length: 16,
+        quoteSubdeck: 'general',
+      },
+      () => 0.42,
+    );
 
-    const step30Deck = buildSessionDeck(catalog, { type: 'journey', length: 30 }, () => 0.42);
-    expect(step30Deck.slice(0, 6).every((c) => c.stackId === 'warmup')).toBe(true);
-    expect(step30Deck.filter((c) => c.kind === 'question')).toHaveLength(30);
+    const quoteIndices = deck
+      .map((c, idx) => (c.kind === 'quote' ? idx : -1))
+      .filter((idx) => idx !== -1);
 
-    const allDeck = buildSessionDeck(catalog, { type: 'journey', length: 'all' }, () => 0.42);
-    const totalQuestions = CURATED_QUESTIONS.filter((c) => c.kind === 'question').length;
-    expect(allDeck.filter((c) => c.kind === 'question')).toHaveLength(totalQuestions);
+    expect(quoteIndices.length).toBe(2);
+    for (const idx of quoteIndices) {
+      expect(idx).toBeGreaterThan(0);
+      expect(idx).toBeLessThan(deck.length - 1);
+      expect(getCardPhase(deck[idx])).toBe(3);
+    }
+  });
+
+  it('supports quotes-only in guided mode bounded by chosen length', () => {
+    const deck = buildSessionDeck(
+      catalog,
+      {
+        type: 'guided',
+        stackIds: ['quotes'],
+        length: 8,
+        quoteSubdeck: 'general',
+      },
+      () => 0.42,
+    );
+
+    expect(deck).toHaveLength(8);
+    expect(deck.every((c) => c.kind === 'quote' && c.quoteSubdeck === 'general')).toBe(true);
   });
 
   it('filters Quotes by subdeck and Ruhi Book 1 chapter cleanly', () => {
@@ -238,7 +295,6 @@ describe('Deck Engine & QR Mixing', () => {
     expect(mixedOnce.some((c) => c.id === 'grp-s1' && c.fromGroup)).toBe(true);
     expect(mixedOnce.some((c) => c.id === 'grp-s2' && c.de.includes('am nächsten stehen'))).toBe(true);
 
-    // Calling again with same submissions must not duplicate them
     const mixedTwice = mixSubmissionsIntoQueue(mixedOnce, 0, incoming, catalog, () => 0.5);
     expect(mixedTwice.length).toBe(mixedOnce.length);
   });

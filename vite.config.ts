@@ -14,9 +14,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-512.png'],
       manifest: {
-        name: 'Resonance — Deep Conversation Cards',
+        name: 'Resonance — Meaningful Conversation Cards',
         short_name: 'Resonance',
-        description: 'Bilingual deep conversation decks, curated wisdom & group question piles.',
+        description: 'Bilingual conversation cards to strengthen relationships, deepen trust, and elevate shared evenings.',
         theme_color: '#0F1514',
         background_color: '#0F1514',
         display: 'standalone',

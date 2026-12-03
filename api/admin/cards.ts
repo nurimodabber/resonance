@@ -34,8 +34,47 @@ export async function POST(request: Request): Promise<Response> {
         'https://www.bahai.org/library/authoritative-texts/abdul-baha/selections-writings-abdul-baha/10',
         'https://bibliothek.bahai.de/pubReader.php?parLangUri=abd-swa-de-15:1',
         'https://www.bahai.org/library/authoritative-texts/the-universal-house-of-justice/messages/20100421_001/1',
+        'https://bibliothek.bahai.de/pubReader.php?parLangUri=bah-gwb-de-89:1',
+        'https://bibliothek.bahai.de/pubReader.php?parLangUri=abd-pt-de-15:4',
+        'https://bibliothek.bahai.de/pubReader.php?parId=931954',
       ]);
-      const verifiedWordingSyncIds = new Set(['R1_C1_12', 'Q18', 'NB3', 'NB4']);
+      const verifiedWordingSyncIds = new Set([
+        'R1_C1_2',
+        'R1_C1_3',
+        'R1_C1_7',
+        'R1_C1_9',
+        'R1_C1_11',
+        'R1_C1_12',
+        'R1_C2_1',
+        'R1_C2_2',
+        'R1_C2_3',
+        'R1_C2_4',
+        'R1_C3_1',
+        'R1_C3_4',
+        'R1_C3_5',
+        'Q1',
+        'Q2',
+        'Q3',
+        'Q4',
+        'Q7',
+        'Q8',
+        'Q10',
+        'Q11',
+        'Q12',
+        'Q13',
+        'Q16',
+        'Q17',
+        'Q18',
+        'Q20',
+        'Q22',
+        'B5',
+        'B6',
+        'B8',
+        'B9',
+        'B10',
+        'NB3',
+        'NB4',
+      ]);
 
       let updatedCount = 0;
       const nextCards = cards.map((existing) => {
@@ -54,7 +93,8 @@ export async function POST(request: Request): Promise<Response> {
           (existing.sourceUrlEn && staleUrls.has(existing.sourceUrlEn));
 
         const syncVerbatimWording =
-          verifiedWordingSyncIds.has(existing.id) && existing.de !== seed.de;
+          verifiedWordingSyncIds.has(existing.id) &&
+          (existing.de !== seed.de || existing.en !== seed.en);
 
         if (!metadataDiffers && !hadUnverifiedUrl && !syncVerbatimWording) {
           return existing;

@@ -63,9 +63,9 @@ export interface AdminReviewSummary {
   editedSuggestionIds?: string[];
 }
 
-const LS_STACKS = 'resonance.localStacks.v1';
-const LS_CARDS = 'resonance.localCards.v1';
-const LS_DELETED_CARDS = 'resonance.localDeletedCards.v1';
+const LS_STACKS = 'resonance.localStacks.v4';
+const LS_CARDS = 'resonance.localCards.v2';
+const LS_DELETED_CARDS = 'resonance.localDeletedCards.v2';
 const LS_RATINGS = 'resonance.localRatings.v1';
 const LS_ROOMS = 'resonance.localRooms.v1';
 const LS_SUBMISSIONS = 'resonance.localSubmissions.v1';

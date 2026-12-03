@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { motion } from 'motion/react';
 import QRCode from 'qrcode';
 import { useResonance } from '../context/ResonanceContext';
 import type { StackId } from '../types/deck';
@@ -21,13 +21,48 @@ export const GroupQrModal: React.FC = () => {
     startGroupRoom,
     closeGroupRoom,
     playMode,
-    navigate,
   } = useResonance();
 
-  const [timerMinutes, setTimerMinutes] = useState<number>(3);
   const [qrSvg, setQrSvg] = useState<string>('');
   const [copied, setCopied] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [error, setError] = useState(false);
+  const autoStartedRef = useRef(false);
+
+  const isDe = lang === 'de';
+
+  const currentStacks: StackId[] =
+    playMode.type === 'stacks' || playMode.type === 'guided'
+      ? playMode.stackIds
+      : stacks.filter((s) => !s.archived && s.id !== 'quotes').map((s) => s.id);
+
+  const createRoomNow = useCallback(async () => {
+    setCreating(true);
+    setError(false);
+    try {
+      await startGroupRoom(currentStacks);
+    } catch {
+      setError(true);
+    } finally {
+      setCreating(false);
+    }
+  }, [currentStacks, startGroupRoom]);
+
+  // Auto-create the group room immediately on open so there is no extra button click wall
+  useEffect(() => {
+    if (!activeRoom && !autoStartedRef.current) {
+      autoStartedRef.current = true;
+      createRoomNow();
+    }
+  }, [activeRoom, createRoomNow]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setQrModalOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [setQrModalOpen]);
 
   const joinUrl = activeRoom
     ? `${window.location.origin}${import.meta.env.BASE_URL}join/${activeRoom.code}`
@@ -41,7 +76,7 @@ export const GroupQrModal: React.FC = () => {
     QRCode.toString(joinUrl, {
       type: 'svg',
       margin: 1,
-      width: 200,
+      width: 204,
       color: {
         dark: '#162422',
         light: '#FCFBF7',
@@ -50,20 +85,6 @@ export const GroupQrModal: React.FC = () => {
       .then(setQrSvg)
       .catch(() => {});
   }, [joinUrl]);
-
-  const currentStacks: StackId[] =
-    playMode.type === 'stacks'
-      ? playMode.stackIds
-      : stacks.filter((s) => !s.archived && s.id !== 'quotes').map((s) => s.id);
-
-  const handleCreate = async () => {
-    setCreating(true);
-    try {
-      await startGroupRoom(currentStacks, timerMinutes > 0 ? timerMinutes : undefined);
-    } finally {
-      setCreating(false);
-    }
-  };
 
   const handleCopy = async () => {
     if (!joinUrl) return;
@@ -76,13 +97,11 @@ export const GroupQrModal: React.FC = () => {
     }
   };
 
-  const isDe = lang === 'de';
-
   return (
     <motion.div
       role="dialog"
       aria-modal="true"
-      aria-label={isDe ? 'QR-Runde' : 'QR Group Pile'}
+      aria-label={isDe ? 'Gruppenraum' : 'Group Room'}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -96,7 +115,7 @@ export const GroupQrModal: React.FC = () => {
         animate={{ opacity: 1, scale: 1, y: 0 }}
         exit={{ opacity: 0, scale: 0.96, y: 10 }}
         transition={MODAL_SPRING}
-        className="w-full max-w-md p-1.5 rounded-[28px]"
+        className="w-full max-w-sm p-1.5 rounded-[28px]"
         style={{
           backgroundColor: 'var(--subtle)',
           border: '1px solid var(--border-strong)',
@@ -104,188 +123,143 @@ export const GroupQrModal: React.FC = () => {
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="cardstock rounded-[22px] p-6 space-y-5">
+        <div
+          className="noble-card rounded-[22px] p-6 space-y-5"
+          style={{ border: '1px solid var(--gold-hairline)' }}
+        >
+          {/* Header */}
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div
-                className="w-9 h-9 rounded-full flex items-center justify-center"
+                className="w-9 h-9 rounded-full flex items-center justify-center shrink-0"
                 style={{ backgroundColor: 'var(--accent-soft)', color: 'var(--accent)' }}
               >
                 <QrIcon size={17} />
               </div>
               <div>
                 <h2 className="font-serif-card text-xl font-medium m-0">
-                  {isDe ? 'Gemeinsame Runde' : 'Group Question Pile'}
+                  {isDe ? 'Gruppenraum' : 'Group Room'}
                 </h2>
                 <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--ink-muted)' }}>
                   {isDe
-                    ? 'Alle scannen und werfen anonym Fragen in den Stapel.'
-                    : 'Friends scan to drop anonymous questions straight into the pile.'}
+                    ? 'Scannen, um eigene Fragen beizusteuern.'
+                    : 'Scan to add your own questions to the deck.'}
                 </p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => setQrModalOpen(false)}
-              aria-label="Close"
-              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--elevated)] cursor-pointer"
+              aria-label={isDe ? 'Schließen' : 'Close'}
+              className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--elevated)] cursor-pointer shrink-0"
               style={{ color: 'var(--ink-muted)' }}
             >
               <CloseIcon size={16} />
             </button>
           </div>
 
-          <AnimatePresence mode="wait" initial={false}>
-            {!activeRoom ? (
-              <motion.div
-                key="qr-setup"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-4"
+          {error && !activeRoom ? (
+            <div className="py-6 text-center space-y-3">
+              <p className="text-xs m-0" style={{ color: 'var(--ink-muted)' }}>
+                {isDe
+                  ? 'Der Gruppenraum konnte gerade nicht geöffnet werden.'
+                  : 'Could not open a group room right now.'}
+              </p>
+              <button
+                type="button"
+                onClick={createRoomNow}
+                className="px-5 py-2.5 rounded-full text-xs font-semibold cursor-pointer"
+                style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
               >
-                <div>
-                  <label
-                    className="block text-xs font-medium mb-2"
-                    style={{ color: 'var(--ink-muted)' }}
-                  >
-                    {isDe ? 'Zeitfenster zum Sammeln' : 'Collection window'}
-                  </label>
-                  <div className="flex items-center gap-2">
-                    {[3, 5, 0].map((mins) => {
-                      const active = timerMinutes === mins;
-                      return (
-                        <button
-                          key={mins}
-                          type="button"
-                          onClick={() => setTimerMinutes(mins)}
-                          className="flex-1 py-2 rounded-full text-xs font-medium transition-colors cursor-pointer"
-                          style={{
-                            backgroundColor: active ? 'var(--accent)' : 'var(--elevated)',
-                            color: active ? 'var(--accent-ink)' : 'var(--ink)',
-                          }}
-                        >
-                          {mins === 0 ? (isDe ? 'Ohne Limit' : 'Open') : `${mins} min`}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={handleCreate}
-                  disabled={creating}
-                  className="w-full py-3 rounded-full text-sm font-medium transition-opacity hover:opacity-90 cursor-pointer"
-                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-                >
-                  {creating
-                    ? isDe
-                      ? 'Erstelle Code…'
-                      : 'Creating code…'
-                    : isDe
-                      ? 'QR-Code für Runde erzeugen'
-                      : 'Generate QR Code'}
-                </button>
-              </motion.div>
-            ) : (
-              <motion.div
-                key="qr-active"
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
-                className="space-y-4"
-              >
-                {/* Crisp QR code frame */}
-                <div className="flex flex-col items-center gap-3">
-                  <div
-                    className="p-3 rounded-2xl"
-                    style={{ backgroundColor: '#FCFBF7', border: '1px solid var(--border)' }}
-                    dangerouslySetInnerHTML={{ __html: qrSvg }}
-                  />
-                  <div className="text-center">
-                    <div
-                      className="text-xs font-medium"
-                      style={{ color: 'var(--ink-muted)' }}
-                    >
-                      {isDe ? 'Raumcode' : 'Room code'}
-                    </div>
-                    <div className="font-serif-card text-2xl tracking-[0.18em] font-medium mt-0.5">
-                      {activeRoom.code}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Live count */}
+                {isDe ? 'Erneut versuchen' : 'Try again'}
+              </button>
+            </div>
+          ) : !activeRoom || creating ? (
+            <div className="py-8 flex flex-col items-center justify-center gap-3">
+              <div
+                className="w-[204px] h-[204px] rounded-2xl animate-pulse"
+                style={{ backgroundColor: 'var(--elevated)', border: '1px solid var(--border)' }}
+              />
+              <span className="text-xs" style={{ color: 'var(--ink-muted)' }}>
+                {isDe ? 'QR-Code wird vorbereitet…' : 'Preparing QR code…'}
+              </span>
+            </div>
+          ) : (
+            <div className="space-y-5">
+              {/* Crisp QR Frame + Room Code + Quiet Live Pill */}
+              <div className="flex flex-col items-center gap-3">
                 <div
-                  className="rounded-2xl px-4 py-3 flex items-center justify-between text-xs"
-                  style={{ backgroundColor: 'var(--subtle)', border: '1px solid var(--border)' }}
-                >
-                  <span style={{ color: 'var(--ink-muted)' }}>
-                    {isDe ? 'Eingeworfene Fragen' : 'Questions added to pile'}
-                  </span>
-                  <span className="font-semibold tabular-nums" style={{ color: 'var(--accent)' }}>
-                    {incomingSubmissions.length}
-                  </span>
-                </div>
+                  className="p-3 rounded-2xl shadow-sm"
+                  style={{ backgroundColor: '#FCFBF7', border: '1px solid var(--border)' }}
+                  dangerouslySetInnerHTML={{ __html: qrSvg }}
+                />
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="flex-1 py-2.5 rounded-full text-xs font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                    style={{ backgroundColor: 'var(--elevated)', color: 'var(--ink)' }}
-                  >
-                    {copied && <CheckIcon size={13} />}
-                    <span>
-                      {copied
-                        ? isDe
-                          ? 'Link kopiert'
-                          : 'Link copied'
-                        : isDe
-                          ? 'Link kopieren'
-                          : 'Copy invite link'}
-                    </span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setQrModalOpen(false);
-                      navigate(`/join/${activeRoom.code}`);
-                    }}
-                    className="px-4 py-2.5 rounded-full text-xs font-medium cursor-pointer"
+                <div className="flex flex-col items-center gap-1.5">
+                  <div className="font-serif-card text-2xl tracking-[0.2em] font-medium leading-none">
+                    {activeRoom.code}
+                  </div>
+                  <div
+                    className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-medium tabular-nums"
                     style={{
                       backgroundColor: 'var(--accent-soft)',
                       color: 'var(--accent)',
                     }}
                   >
-                    {isDe ? 'Vorschau' : 'Preview'}
-                  </button>
+                    <span
+                      className="w-1.5 h-1.5 rounded-full"
+                      style={{ backgroundColor: 'var(--accent)' }}
+                    />
+                    <span>
+                      {incomingSubmissions.length}{' '}
+                      {isDe
+                        ? incomingSubmissions.length === 1
+                          ? 'Frage · Live'
+                          : 'Fragen · Live'
+                        : incomingSubmissions.length === 1
+                          ? 'question · Live'
+                          : 'questions · Live'}
+                    </span>
+                  </div>
                 </div>
+              </div>
 
-                <div className="flex items-center justify-between pt-2">
+              {/* Single Clear Primary Action + Subtle End Room Link */}
+              <div className="space-y-2.5">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="w-full h-11 px-5 rounded-full text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-1.5 transition-opacity hover:opacity-90 cursor-pointer"
+                  style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
+                >
+                  {copied && <CheckIcon size={14} />}
+                  <span>
+                    {copied
+                      ? isDe
+                        ? 'Link kopiert'
+                        : 'Link copied'
+                      : isDe
+                        ? 'Einladungslink kopieren'
+                        : 'Copy invite link'}
+                  </span>
+                </button>
+
+                <div className="flex justify-center pt-1">
                   <button
                     type="button"
-                    onClick={closeGroupRoom}
-                    className="text-xs hover:opacity-80 cursor-pointer"
+                    onClick={() => {
+                      autoStartedRef.current = true;
+                      closeGroupRoom();
+                      setQrModalOpen(false);
+                    }}
+                    className="px-3.5 py-1.5 rounded-full text-xs font-medium transition-colors hover:bg-[var(--danger-soft)] hover:text-[var(--danger)] cursor-pointer"
                     style={{ color: 'var(--ink-muted)' }}
                   >
-                    {isDe ? 'Runde beenden' : 'End room'}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQrModalOpen(false)}
-                    className="px-5 py-2 rounded-full text-xs font-medium cursor-pointer"
-                    style={{ backgroundColor: 'var(--accent)', color: 'var(--accent-ink)' }}
-                  >
-                    {isDe ? 'Zurück zum Stapel' : 'Back to deck'}
+                    {isDe ? 'Raum schließen' : 'Close room'}
                   </button>
                 </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
+              </div>
+            </div>
+          )}
         </div>
       </motion.div>
     </motion.div>

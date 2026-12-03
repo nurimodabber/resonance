@@ -4,12 +4,11 @@ import { FavoritesDrawer } from './components/FavoritesDrawer';
 import { GroupQrModal } from './components/GroupQrModal';
 import { IslandNav } from './components/IslandNav';
 import { MobileGlassBar } from './components/MobileGlassBar';
-import { WelcomeIntro } from './components/WelcomeIntro';
 import { ResonanceProvider, useResonance } from './context/ResonanceContext';
-import { HomePage } from './pages/HomePage';
 import { JoinRoomPage } from './pages/JoinRoomPage';
 import { PlayPage } from './pages/PlayPage';
 import { SavedPage } from './pages/SavedPage';
+import { StacksPage } from './pages/StacksPage';
 
 const AdminPage = lazy(() =>
   import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })),
@@ -19,11 +18,11 @@ const ReviewPage = lazy(() =>
 );
 
 const AppRouter: React.FC = () => {
-  const { route, qrModalOpen, favoritesOpen, introOpen, lang } = useResonance();
+  const { route, qrModalOpen, favoritesOpen, lang } = useResonance();
 
-  let page: React.ReactNode = <HomePage />;
-  if (route === '/play') {
-    page = <PlayPage />;
+  let page: React.ReactNode = <PlayPage />;
+  if (route === '/stacks') {
+    page = <StacksPage />;
   } else if (route === '/saved') {
     page = <SavedPage />;
   } else if (route.startsWith('/join/')) {
@@ -57,7 +56,7 @@ const AppRouter: React.FC = () => {
                   className="py-16 text-center text-xs"
                   style={{ color: 'var(--ink-muted)' }}
                 >
-                  {lang === 'de' ? 'Lade…' : 'Loading…'}
+                  {lang === 'de' ? 'Lädt…' : 'Loading…'}
                 </div>
               }
             >
@@ -72,7 +71,6 @@ const AppRouter: React.FC = () => {
       <AnimatePresence>
         {qrModalOpen && <GroupQrModal key="qr-modal" />}
         {favoritesOpen && <FavoritesDrawer key="fav-drawer" />}
-        {introOpen && <WelcomeIntro key="welcome-intro" />}
       </AnimatePresence>
     </div>
   );

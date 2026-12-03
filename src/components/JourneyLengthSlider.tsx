@@ -10,10 +10,10 @@ interface JourneyLengthSliderProps {
   commitOnRelease?: boolean;
 }
 
-const MIN_COUNT = 10;
-const MAX_NUMERIC = 60;
-const ALL_SENTINEL = 65;
-const STEP = 5;
+const MIN_COUNT = 6;
+const MAX_NUMERIC = 50;
+const ALL_SENTINEL = 54;
+const STEP = 2;
 
 function toNumericLength(val: JourneyLength): number {
   return val === 'all'
@@ -116,9 +116,9 @@ export const JourneyLengthSlider: React.FC<JourneyLengthSliderProps> = ({
         : `~${numericVal} questions`;
 
   const quickStops: { val: JourneyLength; label: string }[] = [
-    { val: 15, label: '15' },
-    { val: 25, label: '25' },
-    { val: 40, label: '40' },
+    { val: 8, label: '8' },
+    { val: 16, label: '16' },
+    { val: 28, label: '28' },
     { val: 'all', label: isDe ? 'Alle' : 'All' },
   ];
 

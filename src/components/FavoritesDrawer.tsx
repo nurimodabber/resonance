@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import { useResonance } from '../context/ResonanceContext';
 import { CloseIcon } from './Icons';
@@ -7,6 +7,14 @@ import { SavedCardsList } from './SavedCardsList';
 export const FavoritesDrawer: React.FC = () => {
   const { lang, favorites, cards, setFavoritesOpen } = useResonance();
 
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setFavoritesOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [setFavoritesOpen]);
+
   const savedCount = favorites.filter((id) => cards.some((c) => c.id === id)).length;
   const isDe = lang === 'de';
 
@@ -14,7 +22,7 @@ export const FavoritesDrawer: React.FC = () => {
     <motion.div
       role="dialog"
       aria-modal="true"
-      aria-label={isDe ? 'Gespeicherte Karten' : 'Saved cards'}
+      aria-label={isDe ? 'Gemerkte Karten' : 'Saved cards'}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -41,23 +49,23 @@ export const FavoritesDrawer: React.FC = () => {
         >
           <div>
             <h2 className="font-serif-card text-xl font-medium m-0">
-              {isDe ? 'Gespeicherte Karten' : 'Saved cards'}
+              {isDe ? 'Gemerkte Karten' : 'Saved cards'}
             </h2>
             <p className="text-xs m-0 mt-0.5" style={{ color: 'var(--ink-muted)' }}>
               {savedCount}{' '}
               {savedCount === 1
                 ? isDe
-                  ? 'Eintrag'
+                  ? 'Karte'
                   : 'card'
                 : isDe
-                  ? 'Einträge'
+                  ? 'Karten'
                   : 'cards'}
             </p>
           </div>
           <button
             type="button"
             onClick={() => setFavoritesOpen(false)}
-            aria-label="Close"
+            aria-label={isDe ? 'Schließen' : 'Close'}
             className="w-8 h-8 rounded-full flex items-center justify-center hover:bg-[var(--elevated)] cursor-pointer"
             style={{ color: 'var(--ink-muted)' }}
           >

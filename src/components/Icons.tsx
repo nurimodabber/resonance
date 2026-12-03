@@ -296,6 +296,26 @@ export const StackArtwork: React.FC<{
         </svg>
       );
 
+    case 'community':
+      // Three gently overlapping circles around a shared center — unity in diversity
+      return (
+        <svg
+          width={size}
+          height={size}
+          viewBox="0 0 36 36"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.2"
+          className={className}
+          aria-hidden="true"
+        >
+          <circle cx="18" cy="13.5" r="6.5" />
+          <circle cx="13.5" cy="21" r="6.5" />
+          <circle cx="22.5" cy="21" r="6.5" />
+          <circle cx="18" cy="18.2" r="1.4" fill="currentColor" stroke="none" />
+        </svg>
+      );
+
     case 'quotes':
       // Quiet manuscript frame & double quotation marks
       return (
@@ -340,6 +360,43 @@ export const StackArtwork: React.FC<{
       );
   }
 };
+
+export const ResonateIcon: React.FC<IconProps> = ({ size = 16, className = '' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none" />
+    <circle cx="12" cy="12" r="5.6" />
+    <circle cx="12" cy="12" r="9.4" strokeOpacity="0.65" />
+  </svg>
+);
+
+export const PassCardIcon: React.FC<IconProps> = ({ size = 16, className = '' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.5"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="m6 7 5 5-5 5" />
+    <path d="m13 7 5 5-5 5" />
+  </svg>
+);
 
 export const ThumbUpIcon: React.FC<IconProps> = ({ size = 16, className = '' }) => (
   <svg
@@ -588,5 +645,41 @@ export const DeckPlayIcon: React.FC<IconProps> = ({ size = 18, className = '' })
   >
     <rect x="4" y="2.75" width="16" height="18.5" rx="2.75" />
     <path d="M10.25 9.1 15.35 12l-5.1 2.9V9.1Z" fill="currentColor" fillOpacity="0.16" />
+  </svg>
+);
+
+export const QuestionMarkIcon: React.FC<IconProps> = ({ size = 15, className = '' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.85"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
+    <circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none" />
+  </svg>
+);
+
+export const EyeIcon: React.FC<IconProps> = ({ size = 13, className = '' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 16 16"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth="1.45"
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    aria-hidden="true"
+  >
+    <path d="M1.75 8s2.25-4 6.25-4 6.25 4 6.25 4-2.25 4-6.25 4-6.25-4-6.25-4Z" />
+    <circle cx="8" cy="8" r="1.75" />
   </svg>
 );

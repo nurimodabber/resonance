@@ -4,15 +4,23 @@ export type StackIconId =
   | 'vulnerability'
   | 'friendship'
   | 'spirituality'
+  | 'community'
   | 'quotes';
 
 export type StackId = string;
+
+export type CardPhase = 1 | 2 | 3 | 4;
 
 export type QuoteSubdeck = 'general' | 'ruhi';
 export type RuhiChapter = 1 | 2 | 3;
 export type CardKind = 'question' | 'wildcard' | 'quote';
 export type Language = 'de' | 'en';
 export type ThemeMode = 'dark' | 'light';
+
+export interface CardTransitionMeta {
+  vote: -1 | 0 | 1;
+  dir: 'advance' | 'undo';
+}
 
 export interface StackMeta {
   id: StackId;
@@ -31,6 +39,7 @@ export interface CardItem {
   id: string;
   stackId: StackId;
   kind: CardKind;
+  phase?: CardPhase;
   de: string;
   en: string;
   digDeeperDe?: string;
@@ -91,6 +100,14 @@ export interface GroupSubmission {
 export type JourneyLength = number | 'all';
 
 export type PlayMode =
+  | {
+      type: 'guided';
+      stackIds: StackId[];
+      length: JourneyLength;
+      includeQuotes?: boolean;
+      quoteSubdeck?: QuoteSubdeck | 'all';
+      ruhiChapter?: RuhiChapter | 'all';
+    }
   | { type: 'journey'; length?: JourneyLength }
   | {
       type: 'stacks';

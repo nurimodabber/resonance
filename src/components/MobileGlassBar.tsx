@@ -9,7 +9,7 @@ const LENS_SPRING = {
   damping: 32,
 };
 
-type MobileTabId = 'stacks' | 'play' | 'saved' | 'group';
+type MobileTabId = 'play' | 'stacks' | 'saved' | 'group';
 
 export const MobileGlassBar: React.FC = () => {
   const {
@@ -35,9 +35,9 @@ export const MobileGlassBar: React.FC = () => {
     ? 'group'
     : route === '/saved'
       ? 'saved'
-      : route === '/play'
-        ? 'play'
-        : 'stacks';
+      : route === '/stacks'
+        ? 'stacks'
+        : 'play';
 
   const tabs: {
     id: MobileTabId;
@@ -48,9 +48,9 @@ export const MobileGlassBar: React.FC = () => {
     color?: string;
   }[] = [
     {
-      id: 'stacks',
-      label: isDe ? 'Stapel' : 'Stacks',
-      icon: () => <StacksIcon size={18} />,
+      id: 'play',
+      label: isDe ? 'Spielen' : 'Play',
+      icon: () => <DeckPlayIcon size={18} />,
       onPress: () => {
         setFavoritesOpen(false);
         setQrModalOpen(false);
@@ -58,13 +58,13 @@ export const MobileGlassBar: React.FC = () => {
       },
     },
     {
-      id: 'play',
-      label: isDe ? 'Spielen' : 'Play',
-      icon: () => <DeckPlayIcon size={18} />,
+      id: 'stacks',
+      label: isDe ? 'Stapel' : 'Stacks',
+      icon: () => <StacksIcon size={18} />,
       onPress: () => {
         setFavoritesOpen(false);
         setQrModalOpen(false);
-        navigate('/play');
+        navigate('/stacks');
       },
     },
     {
@@ -90,7 +90,7 @@ export const MobileGlassBar: React.FC = () => {
     },
     {
       id: 'group',
-      label: isDe ? 'Runde' : 'Group',
+      label: isDe ? 'Gruppe' : 'Group',
       icon: () => <QrIcon size={18} />,
       color: activeTab === 'group' || activeRoom ? 'var(--accent)' : undefined,
       badge:
